@@ -1,0 +1,540 @@
+/* Custom ERP Component & Page Styles (Works offline with Filament 5 light & dark modes) */
+
+.erp-lang-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 0.625rem;
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    margin-inline-end: 0.5rem;
+}
+
+.erp-lang-btn {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 0.45rem;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.dark .erp-lang-btn {
+    color: #cbd5e1;
+}
+
+.erp-lang-btn:hover {
+    background: rgba(148, 163, 184, 0.2);
+}
+
+.erp-lang-btn.is-active {
+    background: #A31621;
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* MERON Quick Actions Grid */
+.meron-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+    .meron-quick-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .meron-quick-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1280px) {
+    .meron-quick-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+.meron-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 0.75rem;
+    border-radius: 0.875rem;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #18181b;
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    min-height: 5.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .meron-action-btn {
+    background: #18181b;
+    border-color: #27272a;
+    color: #f4f4f5;
+}
+
+.meron-action-btn:hover {
+    border-color: #A31621;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(163, 22, 33, 0.12);
+}
+
+.meron-action-btn.is-pos {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+}
+
+.meron-action-btn.is-pos:hover {
+    background: #047857;
+    border-color: #047857;
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+}
+
+.meron-action-btn.is-brand {
+    border-color: rgba(163, 22, 33, 0.3);
+}
+
+.meron-action-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: #A31621;
+}
+
+.meron-action-btn.is-pos .meron-action-icon {
+    color: #ffffff;
+}
+
+.meron-action-btn.is-danger .meron-action-icon {
+    color: #dc2626;
+}
+
+.meron-action-btn.is-amber .meron-action-icon {
+    color: #d97706;
+}
+
+.meron-action-btn.is-emerald .meron-action-icon {
+    color: #059669;
+}
+
+.erp-table-wrap {
+    overflow-x: auto;
+}
+
+.erp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.erp-table th,
+.erp-table td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid #e4e4e7;
+    text-align: start;
+}
+
+.dark .erp-table th,
+.dark .erp-table td {
+    border-bottom-color: #27272a;
+}
+
+.erp-table th {
+    font-weight: 700;
+    color: #52525b;
+    background: #f8fafc;
+}
+
+.dark .erp-table th {
+    color: #a1a1aa;
+    background: #1f1f23;
+}
+
+/* KPI Grid */
+.erp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .erp-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .erp-kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.erp-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+    .erp-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Cards & Panels */
+.erp-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.dark .erp-card {
+    background: #18181b;
+    border-color: #27272a;
+    box-shadow: none;
+}
+
+.erp-kpi-label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.dark .erp-kpi-label {
+    color: #a1a1aa;
+}
+
+.erp-kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 0.35rem;
+    line-height: 1.25;
+}
+
+.erp-text-success { color: #059669; }
+.dark .erp-text-success { color: #34d399; }
+.erp-text-danger { color: #e11d48; }
+.dark .erp-text-danger { color: #fb7185; }
+.erp-text-warning { color: #d97706; }
+.dark .erp-text-warning { color: #fbbf24; }
+.erp-text-muted { color: #64748b; }
+.dark .erp-text-muted { color: #a1a1aa; }
+
+/* Tables */
+.erp-table-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    overflow-x: auto;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.dark .erp-table-wrap {
+    background: #18181b;
+    border-color: #27272a;
+}
+
+.erp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.erp-table thead tr {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dark .erp-table thead tr {
+    background: #27272a;
+    border-bottom-color: #3f3f46;
+}
+
+.erp-table th {
+    padding: 0.85rem 1rem;
+    font-weight: 600;
+    color: #475569;
+    text-align: start;
+    white-space: nowrap;
+}
+
+.dark .erp-table th {
+    color: #d4d4d8;
+}
+
+.erp-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.dark .erp-table td {
+    border-bottom-color: #27272a;
+}
+
+.erp-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.erp-table .text-end { text-align: end; }
+.erp-table .text-center { text-align: center; }
+
+/* Toolbar & Rows */
+.erp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.erp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+}
+
+.erp-row-border {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+.dark .erp-row-border {
+    border-top-color: #27272a;
+}
+
+.erp-rate-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.erp-rate-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.85rem;
+    margin-top: 0.4rem;
+}
+
+.erp-rate-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.45rem;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+.dark .erp-rate-meta {
+    color: #a1a1aa;
+}
+
+.erp-date-input {
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.875rem;
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.dark .erp-date-input {
+    border-color: #3f3f46;
+    background: #18181b;
+    color: #f4f4f5;
+}
+
+/* Crisp tabular numbers & softer Filament form sections */
+.erp-kpi-value,
+.erp-table td,
+.erp-row {
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-section {
+    border-radius: 1rem !important;
+}
+
+/* Reliable Standalone Utility Classes for Custom Filament Views */
+.erp-stack-4 { display: flex; flex-direction: column; gap: 1rem; }
+.erp-stack-6 { display: flex; flex-direction: column; gap: 1.5rem; }
+.erp-mb-4 { margin-bottom: 1rem; }
+.erp-mb-6 { margin-bottom: 1.5rem; }
+.erp-mt-4 { margin-top: 1rem; }
+.erp-pt-4 { padding-top: 1rem; border-top: 1px solid #e4e4e7; }
+.dark .erp-pt-4 { border-top-color: #27272a; }
+
+.erp-flex-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.erp-flex-between {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.erp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+}
+@media (min-width: 768px) {
+    .erp-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.erp-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+@media (min-width: 640px) {
+    .erp-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+    .erp-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+.erp-pill-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.375rem;
+    background: #f4f4f5;
+    border: 1px solid #e4e4e7;
+    border-radius: 0.875rem;
+    margin-bottom: 1.25rem;
+}
+.dark .erp-pill-tabs {
+    background: #18181b;
+    border-color: #27272a;
+}
+
+.erp-pill-tab {
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-align: center;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: transparent;
+    color: #3f3f46;
+}
+.dark .erp-pill-tab { color: #d4d4d8; }
+.erp-pill-tab.is-active {
+    background: #A31621;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(163, 22, 33, 0.25);
+}
+
+.erp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: 0.625rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+.erp-btn-brand { background: #A31621; color: #ffffff; }
+.erp-btn-brand:hover { background: #89111b; }
+.erp-btn-success { background: #059669; color: #ffffff; }
+.erp-btn-success:hover { background: #047857; }
+.erp-btn-amber { background: #d97706; color: #ffffff; }
+.erp-btn-amber:hover { background: #b45309; }
+.erp-btn-dark { background: #18181b; color: #ffffff; }
+.erp-btn-outline {
+    background: #ffffff;
+    border-color: #d4d4d8;
+    color: #27272a;
+}
+.dark .erp-btn-outline {
+    background: #18181b;
+    border-color: #3f3f46;
+    color: #e4e4e7;
+}
+.erp-btn-outline:hover { border-color: #A31621; color: #A31621; }
+
+.erp-input {
+    width: 100%;
+    border: 1px solid #d4d4d8;
+    border-radius: 0.6rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    background: #ffffff;
+    color: #18181b;
+}
+.dark .erp-input {
+    border-color: #3f3f46;
+    background: #18181b;
+    color: #f4f4f5;
+}
+
+.erp-pool-card {
+    background: #fafafa;
+    border: 1px solid #e4e4e7;
+    border-radius: 0.875rem;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.dark .erp-pool-card {
+    background: #27272a;
+    border-color: #3f3f46;
+}
+
+.erp-section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #A31621;
+    margin-bottom: 0.85rem;
+}
+
+.erp-badge-danger {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    background: #ffe4e6;
+    color: #be123c;
+    font-size: 0.72rem;
+    font-weight: 700;
+}

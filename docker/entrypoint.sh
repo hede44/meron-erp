@@ -3,29 +3,25 @@ set -euo pipefail
 
 cd /var/www/html
 
-# Hugging Face Spaces defaults to port 7860 and embeds apps in an HTTPS iframe;
-# Render / standard container hosts default to PORT or 8080.
-if [ -n "${SPACE_ID:-}" ] || [ -n "${SPACE_HOST:-}" ]; then
-    PORT="${PORT:-7860}"
-    export SESSION_SECURE_COOKIE="${SESSION_SECURE_COOKIE:-true}"
-    export SESSION_SAME_SITE="${SESSION_SAME_SITE:-none}"
-    export SESSION_PARTITIONED_COOKIE="${SESSION_PARTITIONED_COOKIE:-true}"
-    if [ -z "${APP_URL:-}" ] && [ -n "${SPACE_HOST:-}" ]; then
-        export APP_URL="https://${SPACE_HOST}"
-    fi
-else
-    PORT="${PORT:-8080}"
-fi
+PORT="${PORT:-8080}"
+printf "Listen %s\n" "${PORT}" > /etc/apache2/ports.conf
+cat <<EOF > /etc/apache2/sites-available/000-default.conf
+<VirtualHost *:${PORT}>
+    ServerName localhost
+    DocumentRoot /var/www/html/public
 
-if [ -w /etc/apache2/ports.conf ]; then
-    printf "Listen %s\n" "${PORT}" > /etc/apache2/ports.conf
-fi
+    <Directory /var/www/html/public>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
 
-if [ -w /etc/apache2/sites-available/000-default.conf ]; then
-    sed -i -E "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
-fi
+    ErrorLog \${APACHE_LOG_DIR}/error.log
+    CustomLog \${APACHE_LOG_DIR}/access.log combined
+</VirtualHost>
+EOF
 
-# Ensure runtime directories exist
+# Ensure runtime directories exist and are writable by Apache (www-data)
 mkdir -p \
     storage/app/public \
     storage/app/mpdf-temp \
@@ -54,8 +50,10 @@ export CACHE_STORE="${CACHE_STORE:-database}"
 export QUEUE_CONNECTION="${QUEUE_CONNECTION:-sync}"
 export BROADCAST_CONNECTION="${BROADCAST_CONNECTION:-log}"
 
-# Automatically detect public HTTPS URL on Render or Koyeb when APP_URL is unset
-if [ -z "${APP_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+# Automatically detect public HTTPS URL on Railway, Render, or Koyeb when APP_URL is unset
+if [ -z "${APP_URL:-}" ] && [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
+    export APP_URL="https://${RAILWAY_PUBLIC_DOMAIN}"
+elif [ -z "${APP_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
     export APP_URL="${RENDER_EXTERNAL_URL}"
 elif [ -z "${APP_URL:-}" ] && [ -n "${KOYEB_PUBLIC_DOMAIN:-}" ]; then
     export APP_URL="https://${KOYEB_PUBLIC_DOMAIN}"
@@ -88,9 +86,7 @@ fi
 php artisan optimize
 php artisan filament:optimize || true
 
-if [ "$(id -u)" = "0" ]; then
-    chown -R user:www-data storage bootstrap/cache database
-fi
+chown -R www-data:www-data storage bootstrap/cache database
 chmod -R 775 storage bootstrap/cache database
 
 exec apache2-foreground

@@ -72,44 +72,12 @@ RUN npm install --no-audit --no-fund && npm run build
 
 FROM php_base AS runtime
 
-RUN useradd -m -u 1000 -G www-data user \
-    && sed -i 's/export APACHE_RUN_USER=www-data/export APACHE_RUN_USER=user/' /etc/apache2/envvars \
-    && sed -i 's/export APACHE_RUN_GROUP=www-data/export APACHE_RUN_GROUP=user/' /etc/apache2/envvars \
-    && mkdir -p /var/run/apache2 /var/lock/apache2 /var/log/apache2
-
 COPY --from=composer_stage /var/www/html /var/www/html
 COPY --from=vite_stage /var/www/html/public/build /var/www/html/public/build
 
 COPY docker/entrypoint.sh /usr/local/bin/meron-entrypoint
-RUN chmod +x /usr/local/bin/meron-entrypoint \
-    && mkdir -p \
-        storage/app/public \
-        storage/app/mpdf-temp \
-        storage/app/erp-exports \
-        storage/framework/cache/data \
-        storage/framework/sessions \
-        storage/framework/views \
-        storage/logs \
-        bootstrap/cache \
-        database \
-    && chown -Rh 1000:1000 \
-        /var/www/html/storage \
-        /var/www/html/bootstrap/cache \
-        /var/www/html/database \
-        /var/www/html/public \
-        /etc/apache2/ports.conf \
-        /etc/apache2/sites-available/000-default.conf \
-        /var/run/apache2 \
-        /var/lock/apache2 \
-        /var/log/apache2 \
-    && chmod -R 775 \
-        /var/www/html/storage \
-        /var/www/html/bootstrap/cache \
-        /var/www/html/database \
-        /var/www/html/public
+RUN chmod +x /usr/local/bin/meron-entrypoint
 
-USER 1000
-
-EXPOSE 7860 8080
+EXPOSE 8080
 
 ENTRYPOINT ["meron-entrypoint"]

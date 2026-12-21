@@ -50,7 +50,7 @@ class Phase5And6WholesaleAndDebtsTest extends TestCase
         $this->lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
         $this->chicken = Product::query()->where('sku', 'CHKN-FRESH-01')->firstOrFail();
         $this->mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $this->admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $this->admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         // Stock sufficient fresh meat
         $bulk = app(BulkMeatPurchaseService::class);

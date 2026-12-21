@@ -39,8 +39,8 @@ All preview defaults (`DB_CONNECTION=sqlite`, Kurdish `ckb` locale, auto-seeded 
 
 - **Admin Panel**: `/admin`
 - **POS Screen**: `/pos`
-- **Email**: `admin@younis-meat.local`
-- **Password**: `ChangeMe123!`
+- **Email**: `admin@meron.com`
+- **Password**: `123456`
 
 ---
 

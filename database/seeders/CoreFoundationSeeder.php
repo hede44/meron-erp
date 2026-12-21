@@ -156,12 +156,12 @@ class CoreFoundationSeeder extends Seeder
         ], 'pos');
 
         $admin = User::query()->firstOrCreate(
-            ['email' => 'admin@younis-meat.local'],
+            ['email' => 'admin@meron.com'],
             [
                 'branch_id' => $branch->id,
                 'name' => 'Super Admin',
                 'phone' => '+964 750 000 0000',
-                'password' => Hash::make('ChangeMe123!'),
+                'password' => Hash::make('123456'),
                 'locale' => 'ckb',
                 'numeral_system' => 'western',
                 'is_active' => true,

@@ -70,7 +70,7 @@ class Phase11OperationsTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
 
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
         $this->actingAs($admin);
 
         $widget = new DashboardQuickActionsWidget;

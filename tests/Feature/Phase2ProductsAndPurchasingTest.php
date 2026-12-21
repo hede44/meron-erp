@@ -37,7 +37,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
         $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         $service = app(BulkMeatPurchaseService::class);
         $purchase = $service->confirm([
@@ -79,7 +79,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
         $cartonUnit = Unit::query()->where('code', 'ctn')->firstOrFail();
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         $service = app(PackagedPurchaseService::class);
         $purchase = $service->confirm([
@@ -110,7 +110,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
         $branch = Branch::query()->firstOrFail();
         $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         $bulkService = app(BulkMeatPurchaseService::class);
         $bulkService->confirm([
@@ -151,7 +151,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
         $branch = Branch::query()->firstOrFail();
         $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
         $idempotencyKey = (string) Str::uuid();
 
         $bulkService = app(BulkMeatPurchaseService::class);
@@ -207,7 +207,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
 
     public function test_phase_2_filament_pages_render_for_authorized_admin(): void
     {
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         $this->actingAs($admin)->get('/admin/products')->assertOk();
         $this->actingAs($admin)->get('/admin/categories')->assertOk();

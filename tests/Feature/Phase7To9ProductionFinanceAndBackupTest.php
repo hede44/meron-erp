@@ -40,7 +40,7 @@ class Phase7To9ProductionFinanceAndBackupTest extends TestCase
 
         $this->branch = Branch::query()->firstOrFail();
         $this->mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $this->admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $this->admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
     }
 
     public function test_acceptance_17_18_and_19_production_batch_no_double_deduction_and_no_double_waste_counting(): void

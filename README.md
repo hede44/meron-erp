@@ -14,6 +14,6 @@ Production-ready Meat Market ERP and POS system built with Laravel 13, Filament 
 - **Admin Panel:** `/admin`
 - **Retail POS:** `/pos`
 - **Customer Display:** `/customer-display/{uuid}`
-- **Demo Preview Login:** `admin@younis-meat.local` / `ChangeMe123!`
+- **Demo Preview Login:** `admin@meron.com` / `123456`
 
 See [docs/08-cloud-preview-deployment.md](docs/08-cloud-preview-deployment.md) for deployment instructions.

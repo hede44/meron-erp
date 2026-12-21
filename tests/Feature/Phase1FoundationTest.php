@@ -84,7 +84,7 @@ class Phase1FoundationTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
 
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
         $cashier = User::factory()->create([
             'branch_id' => $branch->id,
             'is_active' => true,
@@ -116,7 +116,7 @@ class Phase1FoundationTest extends TestCase
 
     public function test_admin_panel_renders_kurdish_rtl_and_switches_language(): void
     {
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin')
@@ -137,7 +137,7 @@ class Phase1FoundationTest extends TestCase
 
     public function test_business_settings_page_saves_numeral_system_enum_without_error(): void
     {
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         Livewire::actingAs($admin)
             ->test(\App\Filament\Pages\BusinessSettingsPage::class)
@@ -155,7 +155,7 @@ class Phase1FoundationTest extends TestCase
         $this->assertSame('31-12-2026', LocaleHelper::formatDate('2026-12-31'));
         $this->assertSame('31-12-2026 21:15', LocaleHelper::formatDateTime('2026-12-31 21:15:30'));
 
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin/activity-logs')

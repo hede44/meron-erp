@@ -38,7 +38,7 @@ class Phase4RetailPosTest extends TestCase
         $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $terminal = PosTerminal::query()->where('code', 'POS-01')->firstOrFail();
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         // Stock 100 kg @ 12,500 IQD/kg
         app(BulkMeatPurchaseService::class)->confirm([
@@ -166,7 +166,7 @@ class Phase4RetailPosTest extends TestCase
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $register = CashRegister::query()->firstOrFail();
         $terminal = PosTerminal::query()->where('code', 'POS-01')->firstOrFail();
-        $admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         app(BulkMeatPurchaseService::class)->confirm([
             'branch_id' => $branch->id,

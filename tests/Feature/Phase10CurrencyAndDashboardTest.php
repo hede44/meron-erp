@@ -44,7 +44,7 @@ class Phase10CurrencyAndDashboardTest extends TestCase
         $this->branch = Branch::query()->firstOrFail();
         $this->mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $this->usdCash = FinancialAccount::query()->where('code', 'USD-CASH')->firstOrFail();
-        $this->admin = User::query()->where('email', 'admin@younis-meat.local')->firstOrFail();
+        $this->admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
     }
 
     public function test_dinarlive_api_fetch_normalizes_by_100_prevents_duplicates_and_handles_failures(): void

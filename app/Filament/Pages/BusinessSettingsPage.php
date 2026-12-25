@@ -52,6 +52,9 @@ class BusinessSettingsPage extends Page implements HasForms
     public function mount(SettingService $settingService): void
     {
         $terminal = PosTerminal::query()->first();
+        $scaleConfig = $terminal?->scale_barcode_config ?? [];
+        $prefixes = $scaleConfig['prefixes'] ?? ['20', '21', '22', '23', '24', '25', '26', '27', '28', '29'];
+
         $this->form->fill(array_merge(
             $settingService->group('business'),
             [
@@ -61,6 +64,13 @@ class BusinessSettingsPage extends Page implements HasForms
                 'default_printer_name' => $terminal?->default_printer_name ?? '',
                 'silent_print_bridge_url' => $terminal?->silent_print_bridge_url ?? '',
                 'auto_print_receipt' => $terminal?->auto_print_receipt ?? true,
+                'scale_enabled' => (bool) ($scaleConfig['enabled'] ?? true),
+                'scale_prefixes' => is_array($prefixes) ? implode(',', $prefixes) : (string) $prefixes,
+                'scale_plu_start' => (int) ($scaleConfig['plu_start'] ?? 2),
+                'scale_plu_length' => (int) ($scaleConfig['plu_length'] ?? 5),
+                'scale_value_start' => (int) ($scaleConfig['value_start'] ?? 7),
+                'scale_value_length' => (int) ($scaleConfig['value_length'] ?? 5),
+                'scale_mode' => (string) ($scaleConfig['mode'] ?? 'weight_grams'),
             ],
         ));
     }
@@ -144,6 +154,29 @@ class BusinessSettingsPage extends Page implements HasForms
                             ->label(__('erp.pos.auto_print'))
                             ->default(true),
                     ]),
+
+                Section::make(app()->getLocale() === 'ckb' ? 'ڕێکخستنی بارکۆدی تەرازوو (EAN-13)' : 'Weighing Scale EAN-13 Barcode Settings')
+                    ->collapsed()
+                    ->columns(3)
+                    ->schema([
+                        Toggle::make('scale_enabled')
+                            ->label(app()->getLocale() === 'ckb' ? 'کاراکردنی بارکۆدی تەرازوو' : 'Enable Scale Barcodes')
+                            ->default(true),
+                        TextInput::make('scale_prefixes')
+                            ->label(app()->getLocale() === 'ckb' ? 'پێشگری تەرازوو (بە کۆما جیاکراوە)' : 'Scale Prefixes (comma-separated)')
+                            ->default('20,21,22,23,24,25,26,27,28,29'),
+                        Select::make('scale_mode')
+                            ->label(app()->getLocale() === 'ckb' ? 'جۆری بەهای تەرازوو' : 'Embedded Value Mode')
+                            ->options([
+                                'weight_grams' => app()->getLocale() === 'ckb' ? 'کێش بە گرام (01500 = 1.500 کگم)' : 'Weight in Grams (01500 = 1.500 kg)',
+                                'price_iqd' => app()->getLocale() === 'ckb' ? 'نرخ بە دینار' : 'Price in IQD',
+                            ])
+                            ->default('weight_grams'),
+                        TextInput::make('scale_plu_start')->label('PLU Start Index')->numeric()->default(2),
+                        TextInput::make('scale_plu_length')->label('PLU Digits')->numeric()->default(5),
+                        TextInput::make('scale_value_start')->label('Weight Start Index')->numeric()->default(7),
+                        TextInput::make('scale_value_length')->label('Weight Digits')->numeric()->default(5),
+                    ]),
             ]);
     }
 
@@ -157,7 +190,18 @@ class BusinessSettingsPage extends Page implements HasForms
             $validated,
         );
         $posKeys = ['cashier_max_discount_percent', 'cashier_max_discount_iqd', 'cashier_edit_window_hours'];
-        $printerKeys = ['default_printer_name', 'silent_print_bridge_url', 'auto_print_receipt'];
+        $printerKeys = [
+            'default_printer_name',
+            'silent_print_bridge_url',
+            'auto_print_receipt',
+            'scale_enabled',
+            'scale_prefixes',
+            'scale_plu_start',
+            'scale_plu_length',
+            'scale_value_start',
+            'scale_value_length',
+            'scale_mode',
+        ];
 
         $businessOnly = array_diff_key($normalized, array_flip(array_merge($posKeys, $printerKeys)));
         $posOnly = array_intersect_key($normalized, array_flip($posKeys));
@@ -166,10 +210,21 @@ class BusinessSettingsPage extends Page implements HasForms
         $settingService->setMany($posOnly, 'pos');
 
         if ($terminal = PosTerminal::query()->first()) {
+            $prefixes = array_values(array_filter(array_map('trim', explode(',', (string) ($normalized['scale_prefixes'] ?? '20,21,22')))));
+
             $terminal->forceFill([
                 'default_printer_name' => $normalized['default_printer_name'] ?: null,
                 'silent_print_bridge_url' => $normalized['silent_print_bridge_url'] ?: null,
                 'auto_print_receipt' => (bool) ($normalized['auto_print_receipt'] ?? true),
+                'scale_barcode_config' => [
+                    'enabled' => (bool) ($normalized['scale_enabled'] ?? true),
+                    'prefixes' => $prefixes ?: ['20', '21', '22'],
+                    'plu_start' => (int) ($normalized['scale_plu_start'] ?? 2),
+                    'plu_length' => (int) ($normalized['scale_plu_length'] ?? 5),
+                    'value_start' => (int) ($normalized['scale_value_start'] ?? 7),
+                    'value_length' => (int) ($normalized['scale_value_length'] ?? 5),
+                    'mode' => (string) ($normalized['scale_mode'] ?? 'weight_grams'),
+                ],
             ])->save();
         }
 

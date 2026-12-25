@@ -8,6 +8,7 @@ use App\Enums\SupplierStatus;
 use App\Models\Category;
 use App\Models\MeatStockPool;
 use App\Models\Product;
+use App\Models\ProductBarcode;
 use App\Models\ProductUnitConversion;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -298,6 +299,27 @@ class CatalogSeeder extends Seeder
                 'is_sale_allowed' => true,
             ],
         );
+
+        // Register weight-embedded EAN-13 scale PLU codes for every meat product
+        Product::query()
+            ->where('product_type', ProductType::WeightBased->value)
+            ->whereNotNull('primary_barcode')
+            ->get()
+            ->each(static function (Product $product) use ($unitMap): void {
+                $barcode = (string) $product->primary_barcode;
+                if (ctype_digit($barcode) && strlen($barcode) >= 7 && str_starts_with($barcode, '20')) {
+                    $plu = substr($barcode, 2, 5);
+                    ProductBarcode::query()->updateOrCreate(
+                        ['barcode' => $barcode],
+                        [
+                            'product_id' => $product->id,
+                            'unit_id' => $unitMap['kg']->id,
+                            'is_scale_code' => true,
+                            'scale_plu_code' => $plu,
+                        ],
+                    );
+                }
+            });
 
         Supplier::query()->firstOrCreate(
             ['code' => 'SUP-EBL-001'],

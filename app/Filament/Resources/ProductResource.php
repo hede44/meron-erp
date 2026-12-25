@@ -121,6 +121,23 @@ class ProductResource extends Resource
             ->columns([
                 ImageColumn::make('image_url')->label('وێنە')->circular(),
                 TextColumn::make('sku')->label('کۆد')->searchable()->sortable()->badge(),
+                TextColumn::make('primary_barcode')
+                    ->label('PLU تەرازوو')
+                    ->searchable()
+                    ->badge()
+                    ->color('gray')
+                    ->formatStateUsing(static function (?string $state, Product $record): string {
+                        $scalePlu = $record->barcodes()->where('is_scale_code', true)->value('scale_plu_code');
+                        if ($scalePlu) {
+                            return $scalePlu;
+                        }
+
+                        if ($state && ctype_digit($state) && strlen($state) === 7 && str_starts_with($state, '20')) {
+                            return substr($state, 2, 5);
+                        }
+
+                        return $state ?? '-';
+                    }),
                 TextColumn::make('name_ckb')->label(__('erp.fields.name'))->searchable()->sortable(),
                 TextColumn::make('category.name_ckb')->label(__('erp.nav_items.categories'))->sortable(),
                 TextColumn::make('product_type')->label(__('erp.fields.section'))->badge(),

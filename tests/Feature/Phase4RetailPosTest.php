@@ -105,6 +105,31 @@ class Phase4RetailPosTest extends TestCase
         $this->assertSame('BEEF-FRESH-01', $parsed['product']->sku);
         $this->assertSame('0.750', $parsed['quantity']);
         $this->assertTrue($parsed['is_scale_barcode']);
+
+        // Valid GS1 EAN-13 with calculated check digit for "بەرخ کامل" (PLU 00101, 1.350 kg)
+        $ean13WholeLamb = WeightBarcodeParser::buildScaleEan13('00101', 1350, '20');
+        $this->assertSame(13, strlen($ean13WholeLamb));
+        $parsedWholeLamb = $parser->parse($ean13WholeLamb, $terminal);
+        $this->assertNotNull($parsedWholeLamb);
+        $this->assertSame('LAMB-WHOLE-01', $parsedWholeLamb['product']->sku);
+        $this->assertSame('1.350', $parsedWholeLamb['quantity']);
+
+        // Alternative scale prefix 21 still resolves seeded scale PLU 00103 ("بەرزۆلە")
+        $ean13Prefix21 = WeightBarcodeParser::buildScaleEan13('103', 750, '21');
+        $parsedBerzole = $parser->parse($ean13Prefix21, $terminal);
+        $this->assertNotNull($parsedBerzole);
+        $this->assertSame('LAMB-CHOP-01', $parsedBerzole['product']->sku);
+        $this->assertSame('0.750', $parsedBerzole['quantity']);
+
+        // POS terminal Livewire component resolves scanned EAN-13 directly into cart
+        $cashier = User::query()->where('email', 'cashier@meron.com')->firstOrFail();
+        \Livewire\Livewire::actingAs($cashier)
+            ->test(\App\Livewire\Pos\PosTerminalComponent::class)
+            ->set('barcodeInput', $ean13WholeLamb)
+            ->call('scanBarcode')
+            ->assertDispatched('pos-focus-barcode')
+            ->assertSet('cart.0.product_id', $parsedWholeLamb['product']->id)
+            ->assertSet('cart.0.quantity', '1.350');
     }
 
     public function test_acceptance_20_customer_display_updates_only_assigned_terminal_and_strips_sensitive_data(): void

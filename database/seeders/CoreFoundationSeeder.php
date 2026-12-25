@@ -125,7 +125,7 @@ class CoreFoundationSeeder extends Seeder
                 'cash_register_id' => $register->id,
                 'scale_barcode_config' => [
                     'enabled' => true,
-                    'prefixes' => ['20', '21', '22'],
+                    'prefixes' => ['20', '21', '22', '23', '24', '25', '26', '27', '28', '29'],
                     'plu_start' => 2,
                     'plu_length' => 5,
                     'value_start' => 7,

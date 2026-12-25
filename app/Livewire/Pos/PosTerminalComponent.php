@@ -117,6 +117,7 @@ class PosTerminalComponent extends Component
         }
 
         $this->addProductToCart($parsed['product']->id, $parsed['quantity']);
+        $this->dispatch('pos-focus-barcode');
     }
 
     public function addProductToCart(int $productId, string $quantity = '1.000'): void

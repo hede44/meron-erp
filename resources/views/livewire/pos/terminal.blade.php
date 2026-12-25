@@ -36,6 +36,7 @@
         }
     }"
     @pos-auto-print.window="triggerAutoPrint($event.detail[0] ?? $event.detail)"
+    @pos-focus-barcode.window="$nextTick(() => $refs.barcodeInput?.focus())"
     @keydown.window.f2.prevent="$refs.barcodeInput.focus()"
     @keydown.window.f4.prevent="$wire.checkout()"
     @keydown.window.f8.prevent="$wire.holdOrder()"

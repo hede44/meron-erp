@@ -5,8 +5,10 @@
     <title>End of Day Shift Receipt #{{ $summary['session']->id }}</title>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        @page { size: 80mm auto; margin: 2mm; }
-        body { font-family: 'IBM Plex Sans Arabic', Arial, sans-serif; width: 76mm; margin: 0 auto; font-size: 12px; color: #000; }
+        @page { size: 80mm auto; margin: 0; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0 auto; padding: 0; width: 72mm; max-width: 100%; }
+        body { font-family: 'IBM Plex Sans Arabic', Arial, sans-serif; padding: 3mm 3mm 5mm 3mm; font-size: 11px; color: #000; }
         .center { text-align: center; }
         .line { border-top: 1px dashed #000; margin: 7px 0; }
         table { width: 100%; border-collapse: collapse; }

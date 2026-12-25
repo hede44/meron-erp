@@ -7,28 +7,37 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        @page { size: 80mm auto; margin: 2mm; }
+        @page { size: 80mm auto; margin: 0; }
         * { box-sizing: border-box; }
+        html, body {
+            margin: 0 auto;
+            padding: 0;
+            width: 72mm;
+            max-width: 100%;
+            background: #ffffff;
+        }
         body {
             font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
-            width: 76mm;
-            margin: 0 auto;
-            padding: 6px 4px 12px 4px;
-            font-size: 11.5px;
-            line-height: 1.45;
+            padding: 3mm 3mm 5mm 3mm;
+            font-size: 11px;
+            line-height: 1.38;
             color: #111827;
-            background: #ffffff;
             font-variant-numeric: tabular-nums;
+        }
+        .receipt-sheet {
+            width: 100%;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
         .header {
             text-align: center;
-            padding-bottom: 8px;
+            padding-bottom: 6px;
             border-bottom: 2px solid #111827;
         }
         .logo {
-            max-height: 54px;
+            max-height: 44px;
             width: auto;
-            margin: 0 auto 4px auto;
+            margin: 0 auto 3px auto;
             display: block;
         }
         .shop-name {
@@ -135,7 +144,12 @@
             cursor: pointer;
         }
         @media print {
-            body { padding: 0; }
+            html, body {
+                width: 72mm;
+                height: auto;
+                margin: 0;
+                padding: 2mm 2.5mm 3mm 2.5mm;
+            }
             .no-print { display: none !important; }
             .grand-total-row td {
                 background: #000000 !important;
@@ -157,6 +171,7 @@
         $usdEquivalent = $rate ? bcdiv((string) $sale->total_amount, $rate, 2) : null;
     @endphp
 
+    <div class="receipt-sheet">
     <div class="header">
         <img src="{{ asset('images/meron-logo.png') }}" alt="MERON" class="logo" />
         <div class="shop-name">{{ $sale->business_snapshot['business_name_ckb'] ?? __('erp.app_name') }}</div>
@@ -275,6 +290,7 @@
         @if (! empty($shopPhone))
             <div style="margin-top: 2px; font-weight: 600;" dir="ltr">{{ $shopPhone }}</div>
         @endif
+    </div>
     </div>
 
     <div class="print-actions no-print">

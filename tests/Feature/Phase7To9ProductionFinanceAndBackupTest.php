@@ -47,7 +47,7 @@ class Phase7To9ProductionFinanceAndBackupTest extends TestCase
     {
         $kg = Unit::query()->where('code', 'kg')->firstOrFail();
         $kebabCat = Category::query()->where('slug', 'kebab')->firstOrFail();
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'VEAL-LEG-01')->firstOrFail();
 
         $fat = Product::query()->create([
             'sku' => 'RAW-FAT-01',
@@ -224,7 +224,7 @@ class Phase7To9ProductionFinanceAndBackupTest extends TestCase
         $this->assertNotEmpty($snapshot['tables']['products']);
 
         // Simulate data edit and restore from backup
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'VEAL-LEG-01')->firstOrFail();
         $originalName = $beef->name_ckb;
         $beef->update(['name_ckb' => 'CORRUPTED']);
         $this->assertSame('CORRUPTED', $beef->fresh()->name_ckb);

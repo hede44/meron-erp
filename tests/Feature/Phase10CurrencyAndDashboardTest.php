@@ -138,9 +138,28 @@ class Phase10CurrencyAndDashboardTest extends TestCase
             'fetched_at' => now(),
         ]);
 
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
-        $burger = Product::query()->where('sku', 'FRZ-BRG-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         $carton = Unit::query()->where('code', 'ctn')->firstOrFail();
+        $pkgUnit = Unit::query()->where('code', 'pkg')->firstOrFail();
+        $burgerCat = \App\Models\Category::query()->where('slug', 'burgers')->firstOrFail();
+        $burger = Product::query()->create([
+            'sku' => 'FRZ-BRG-TEST-01',
+            'name_ckb' => 'بەرگەری بەستوو (پاکەت)',
+            'name_en' => 'Frozen Beef Burger (Pack)',
+            'category_id' => $burgerCat->id,
+            'product_type' => \App\Enums\ProductType::Frozen->value,
+            'base_unit_id' => $pkgUnit->id,
+            'default_purchase_unit_id' => $carton->id,
+            'default_selling_unit_id' => $pkgUnit->id,
+            'retail_price' => 6000,
+        ]);
+        \App\Models\ProductUnitConversion::query()->create([
+            'product_id' => $burger->id,
+            'from_unit_id' => $carton->id,
+            'to_base_factor' => 20,
+            'is_purchase_allowed' => true,
+            'is_sale_allowed' => true,
+        ]);
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
 
         // 1. Bulk meat purchase: 100 kg for 800 USD @ 1,500 = 1,200,000 IQD (12,000 IQD/kg)
@@ -242,7 +261,7 @@ class Phase10CurrencyAndDashboardTest extends TestCase
             'fetched_at' => now(),
         ]);
 
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         app(BulkMeatPurchaseService::class)->confirm([
             'branch_id' => $this->branch->id,
             'product_id' => $beef->id,
@@ -351,7 +370,7 @@ class Phase10CurrencyAndDashboardTest extends TestCase
             ->assertSee('کۆدی دابینکەر');
 
         // Cashier opens shift, completes a sale, closes shift, and prints End-of-Day Z-Report receipt
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         app(BulkMeatPurchaseService::class)->confirm([
             'branch_id' => $this->branch->id,
             'product_id' => $beef->id,

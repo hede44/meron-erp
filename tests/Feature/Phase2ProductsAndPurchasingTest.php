@@ -34,7 +34,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
     public function test_acceptance_1_bulk_meat_purchase_100kg_for_1250000_calculates_12500_per_kg(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
@@ -75,8 +75,27 @@ class Phase2ProductsAndPurchasingTest extends TestCase
     public function test_acceptance_3_purchasing_5_cartons_of_20_packages_adds_100_packages(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $burger = Product::query()->where('sku', 'FRZ-BRG-01')->firstOrFail();
         $cartonUnit = Unit::query()->where('code', 'ctn')->firstOrFail();
+        $pkgUnit = Unit::query()->where('code', 'pkg')->firstOrFail();
+        $burgerCat = \App\Models\Category::query()->where('slug', 'burgers')->firstOrFail();
+        $burger = Product::query()->create([
+            'sku' => 'FRZ-BRG-TEST-01',
+            'name_ckb' => 'بەرگەری بەستوو (پاکەت)',
+            'name_en' => 'Frozen Beef Burger (Pack)',
+            'category_id' => $burgerCat->id,
+            'product_type' => \App\Enums\ProductType::Frozen->value,
+            'base_unit_id' => $pkgUnit->id,
+            'default_purchase_unit_id' => $cartonUnit->id,
+            'default_selling_unit_id' => $pkgUnit->id,
+            'retail_price' => 6000,
+        ]);
+        \App\Models\ProductUnitConversion::query()->create([
+            'product_id' => $burger->id,
+            'from_unit_id' => $cartonUnit->id,
+            'to_base_factor' => 20,
+            'is_purchase_allowed' => true,
+            'is_sale_allowed' => true,
+        ]);
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
@@ -108,7 +127,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
     public function test_acceptance_2_deducting_0_750_kg_follows_fefo_and_blocks_negative_stock(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
@@ -149,7 +168,7 @@ class Phase2ProductsAndPurchasingTest extends TestCase
     public function test_purchase_idempotency_and_purchase_return_reverses_stock_and_supplier_debt(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'LAMB-LIVER-01')->firstOrFail();
         $supplier = Supplier::query()->where('code', 'SUP-EBL-001')->firstOrFail();
         $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
         $idempotencyKey = (string) Str::uuid();

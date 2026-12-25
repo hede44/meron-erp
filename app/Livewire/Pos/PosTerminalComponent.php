@@ -646,6 +646,7 @@ class PosTerminalComponent extends Component
         $branchId = auth()->user()?->branch_id ?? Branch::query()->where('is_default', true)->value('id');
         $categories = Category::query()
             ->where('is_active', true)
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
             ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('sort_order')
             ->get();

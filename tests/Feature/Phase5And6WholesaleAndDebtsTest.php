@@ -46,9 +46,9 @@ class Phase5And6WholesaleAndDebtsTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->branch = Branch::query()->firstOrFail();
-        $this->beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
-        $this->lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
-        $this->chicken = Product::query()->where('sku', 'CHKN-FRESH-01')->firstOrFail();
+        $this->beef = Product::query()->where('sku', 'VEAL-LEG-01')->firstOrFail();
+        $this->lamb = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
+        $this->chicken = Product::query()->where('sku', 'KEBAB-LAMB-01')->firstOrFail();
         $this->mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $this->admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
@@ -130,7 +130,7 @@ class Phase5And6WholesaleAndDebtsTest extends TestCase
         $reloadedSaleA = $saleA->fresh()->load('items');
         $this->assertSame(14000, $reloadedSaleA->items->first()->unit_price);
         $this->assertSame(140000, $reloadedSaleA->total_amount);
-        $this->assertSame('گۆشتی گوێرەکەی تازە', $reloadedSaleA->items->first()->product_name_snapshot);
+        $this->assertSame('ڕانی گۆلکی', $reloadedSaleA->items->first()->product_name_snapshot);
 
         // Duplicate as draft does NOT alter price history
         $draft = $wholesale->duplicateAsDraft($saleA, $this->admin->id);

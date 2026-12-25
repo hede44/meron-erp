@@ -35,7 +35,7 @@ class Phase4RetailPosTest extends TestCase
     public function test_acceptance_2_and_21_retail_pos_sells_0_750_kg_and_blocks_duplicate_checkout(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $terminal = PosTerminal::query()->where('code', 'POS-01')->firstOrFail();
         $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
@@ -98,11 +98,11 @@ class Phase4RetailPosTest extends TestCase
         $terminal = PosTerminal::query()->where('code', 'POS-01')->firstOrFail();
         $parser = app(WeightBarcodeParser::class);
 
-        // Prefix 20 + PLU 00001 (matches BEEF-FRESH-01 primary_barcode 2000001) + 00750 grams + check digit 5
-        $parsed = $parser->parse('2000001007505', $terminal);
+        // Prefix 20 + PLU 00106 (matches LAMB-OFFAL-01 primary_barcode 2000106) + 00750 grams + check digit 4
+        $parsed = $parser->parse('2000106007504', $terminal);
 
         $this->assertNotNull($parsed);
-        $this->assertSame('BEEF-FRESH-01', $parsed['product']->sku);
+        $this->assertSame('LAMB-OFFAL-01', $parsed['product']->sku);
         $this->assertSame('0.750', $parsed['quantity']);
         $this->assertTrue($parsed['is_scale_barcode']);
 
@@ -187,7 +187,7 @@ class Phase4RetailPosTest extends TestCase
     public function test_acceptance_23_cash_register_session_reconciles_with_cash_sales(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'LAMB-OFFAL-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $register = CashRegister::query()->firstOrFail();
         $terminal = PosTerminal::query()->where('code', 'POS-01')->firstOrFail();
@@ -267,6 +267,8 @@ class Phase4RetailPosTest extends TestCase
             'پەراسوی گۆلک بێ ئێسک', 'ستەیک', 'حەبلی بەرخ', 'حەبلی گۆلک',
         ];
 
+        $this->assertSame(27, Product::query()->count());
+
         foreach ($expectedItems as $nameCkb) {
             $product = Product::query()->where('name_ckb', $nameCkb)->first();
             $this->assertNotNull($product, "Missing seeded product: {$nameCkb}");
@@ -278,7 +280,7 @@ class Phase4RetailPosTest extends TestCase
         // Verify checkout auto-print event & redesigned receipt font + phone numbers
         $branch = Branch::query()->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
         $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
 
         app(BulkMeatPurchaseService::class)->confirm([

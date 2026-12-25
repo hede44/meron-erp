@@ -98,7 +98,7 @@ class Phase11OperationsTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
         $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
-        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'KEBAB-LAMB-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
 
         $stockService = app(StockService::class);
@@ -139,7 +139,7 @@ class Phase11OperationsTest extends TestCase
     public function test_clean_meat_capitalizes_acquisition_costs_without_double_counting_and_creates_lightweight_supplier_on_credit(): void
     {
         $branch = Branch::query()->firstOrFail();
-        $veal = Product::query()->where('sku', 'VEAL-FRESH-01')->firstOrFail();
+        $veal = Product::query()->where('sku', 'VEAL-SOFT-01')->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
 
         $meatPurchase = app(MeatPurchaseService::class);
@@ -201,7 +201,7 @@ class Phase11OperationsTest extends TestCase
         $branch = Branch::query()->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
         $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
-        $lambGeneral = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lambGeneral = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
         $lambLeg = Product::query()->where('sku', 'LAMB-LEG-01')->firstOrFail();
         $lambRibs = Product::query()->where('sku', 'LAMB-RIBS-01')->firstOrFail();
 
@@ -274,7 +274,7 @@ class Phase11OperationsTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'KEBAB-LAMB-01')->firstOrFail();
         $pool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
 
         ExchangeRate::query()->create([
@@ -372,7 +372,7 @@ class Phase11OperationsTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'KEBAB-LAMB-01')->firstOrFail();
 
         app(MeatPurchaseService::class)->confirm([
             'branch_id' => $branch->id,
@@ -439,7 +439,7 @@ class Phase11OperationsTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $beef = Product::query()->where('sku', 'BEEF-FRESH-01')->firstOrFail();
+        $beef = Product::query()->where('sku', 'VEAL-LEG-01')->firstOrFail();
 
         // Set standard retail price = 12,000 IQD/kg and record history
         app(SellingPriceService::class)->updatePrices([
@@ -475,7 +475,7 @@ class Phase11OperationsTest extends TestCase
         ]);
 
         $perKg = app(ProfitabilityPerKgService::class)->weightBasedReport(now()->toDateString(), now()->toDateString());
-        $beefRow = collect($perKg['rows'])->firstWhere('sku', 'BEEF-FRESH-01');
+        $beefRow = collect($perKg['rows'])->firstWhere('sku', 'VEAL-LEG-01');
 
         $this->assertNotNull($beefRow);
         $this->assertSame('50.000', $beefRow['sold_kg']);
@@ -524,7 +524,7 @@ class Phase11OperationsTest extends TestCase
     {
         $branch = Branch::query()->firstOrFail();
         $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
-        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'KEBAB-LAMB-01')->firstOrFail();
 
         app(MeatPurchaseService::class)->confirm([
             'branch_id' => $branch->id,

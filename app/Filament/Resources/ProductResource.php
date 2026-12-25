@@ -118,6 +118,7 @@ class ProductResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(static fn ($query) => $query->with(['barcodes', 'baseUnit', 'category', 'meatStockPool']))
             ->columns([
                 ImageColumn::make('image_url')->label('وێنە')->circular(),
                 TextColumn::make('sku')->label('کۆد')->searchable()->sortable()->badge(),
@@ -127,7 +128,7 @@ class ProductResource extends Resource
                     ->badge()
                     ->color('gray')
                     ->formatStateUsing(static function (?string $state, Product $record): string {
-                        $scalePlu = $record->barcodes()->where('is_scale_code', true)->value('scale_plu_code');
+                        $scalePlu = $record->barcodes->firstWhere('is_scale_code', true)?->scale_plu_code;
                         if ($scalePlu) {
                             return $scalePlu;
                         }

@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         xml \
         zip \
     && rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
-    && a2enmod mpm_prefork rewrite headers \
+    && a2enmod mpm_prefork rewrite headers deflate expires \
     && rm -rf /var/lib/apt/lists/*
 
 COPY docker/vhost.conf /etc/apache2/sites-available/000-default.conf

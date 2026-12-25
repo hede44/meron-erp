@@ -16,6 +16,20 @@ cat <<EOF > /etc/apache2/sites-available/000-default.conf
         Require all granted
     </Directory>
 
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json image/svg+xml
+    </IfModule>
+
+    <IfModule mod_expires.c>
+        ExpiresActive On
+        ExpiresByType image/jpeg "access plus 7 days"
+        ExpiresByType image/png "access plus 7 days"
+        ExpiresByType image/svg+xml "access plus 7 days"
+        ExpiresByType text/css "access plus 7 days"
+        ExpiresByType application/javascript "access plus 7 days"
+        ExpiresByType font/woff2 "access plus 30 days"
+    </IfModule>
+
     ErrorLog \${APACHE_LOG_DIR}/error.log
     CustomLog \${APACHE_LOG_DIR}/access.log combined
 </VirtualHost>
@@ -46,7 +60,7 @@ export APP_LOCALE="${APP_LOCALE:-ckb}"
 export APP_FALLBACK_LOCALE="${APP_FALLBACK_LOCALE:-en}"
 export APP_TIMEZONE="${APP_TIMEZONE:-Asia/Baghdad}"
 export SESSION_DRIVER="${SESSION_DRIVER:-database}"
-export CACHE_STORE="${CACHE_STORE:-database}"
+export CACHE_STORE="${CACHE_STORE:-file}"
 export QUEUE_CONNECTION="${QUEUE_CONNECTION:-sync}"
 export BROADCAST_CONNECTION="${BROADCAST_CONNECTION:-log}"
 

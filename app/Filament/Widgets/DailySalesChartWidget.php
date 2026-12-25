@@ -23,6 +23,16 @@ class DailySalesChartWidget extends ChartWidget
 
     protected function getData(): array
     {
+        $fromDate = now()->subDays(6)->toDateString();
+
+        $rows = Sale::query()
+            ->where('status', DocumentStatus::Confirmed->value)
+            ->whereDate('sale_date', '>=', $fromDate)
+            ->selectRaw('DATE(sale_date) as day, channel, SUM(total_amount) as total')
+            ->groupByRaw('DATE(sale_date), channel')
+            ->get()
+            ->groupBy('day');
+
         $labels = [];
         $retailData = [];
         $wholesaleData = [];
@@ -30,18 +40,10 @@ class DailySalesChartWidget extends ChartWidget
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i)->toDateString();
             $labels[] = $date;
+            $dayRows = $rows->get($date, collect());
 
-            $retailData[] = (int) Sale::query()
-                ->where('status', DocumentStatus::Confirmed->value)
-                ->where('channel', SaleChannel::RetailPos->value)
-                ->whereDate('sale_date', $date)
-                ->sum('total_amount');
-
-            $wholesaleData[] = (int) Sale::query()
-                ->where('status', DocumentStatus::Confirmed->value)
-                ->where('channel', SaleChannel::Wholesale->value)
-                ->whereDate('sale_date', $date)
-                ->sum('total_amount');
+            $retailData[] = (int) ($dayRows->firstWhere('channel', SaleChannel::RetailPos->value)?->total ?? 0);
+            $wholesaleData[] = (int) ($dayRows->firstWhere('channel', SaleChannel::Wholesale->value)?->total ?? 0);
         }
 
         return [

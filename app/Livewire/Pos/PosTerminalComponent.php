@@ -671,8 +671,40 @@ class PosTerminalComponent extends Component
             });
         }
 
-        $products = $productsQuery->limit(48)->get()->map(function (Product $product) use ($branchId): Product {
-            $product->setAttribute('live_stock', $product->getCurrentStock($branchId));
+        $products = $productsQuery->orderBy('id')->limit(48)->get();
+
+        $poolIds = $products->pluck('meat_stock_pool_id')->filter()->unique()->values();
+        $individualIds = $products
+            ->filter(static fn (Product $product): bool => ! $product->usesSharedPool())
+            ->pluck('id')
+            ->values();
+
+        $poolStockMap = $poolIds->isEmpty()
+            ? collect()
+            : \App\Models\InventoryBatch::query()
+                ->whereIn('meat_stock_pool_id', $poolIds)
+                ->where('status', 'active')
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->groupBy('meat_stock_pool_id')
+                ->selectRaw('meat_stock_pool_id, SUM(remaining_quantity) as total_qty')
+                ->pluck('total_qty', 'meat_stock_pool_id');
+
+        $individualStockMap = $individualIds->isEmpty()
+            ? collect()
+            : \App\Models\InventoryBatch::query()
+                ->whereIn('product_id', $individualIds)
+                ->where('status', 'active')
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->groupBy('product_id')
+                ->selectRaw('product_id, SUM(remaining_quantity) as total_qty')
+                ->pluck('total_qty', 'product_id');
+
+        $products = $products->map(static function (Product $product) use ($poolStockMap, $individualStockMap): Product {
+            $rawQty = $product->usesSharedPool()
+                ? (float) ($poolStockMap[$product->meat_stock_pool_id] ?? 0)
+                : (float) ($individualStockMap[$product->id] ?? 0);
+
+            $product->setAttribute('live_stock', number_format($rawQty, 3, '.', ''));
 
             return $product;
         });
@@ -689,18 +721,20 @@ class PosTerminalComponent extends Component
             : null;
         $liveRate = app(\App\Domain\Currency\ExchangeRateService::class)->getLatestRate(null, ! app()->runningUnitTests());
 
-        $myInvoices = Sale::query()
-            ->with(['revisions.creator', 'returns', 'correctionOf', 'correctedBy'])
-            ->where('created_by', auth()->id())
-            ->when(trim($this->myInvoicesSearch) !== '', fn ($q) => $q->where(function ($sub): void {
-                $needle = '%'.trim($this->myInvoicesSearch).'%';
-                $sub->where('invoice_number', 'like', $needle)
-                    ->orWhere('customer_free_name', 'like', $needle)
-                    ->orWhere('customer_name_snapshot', 'like', $needle);
-            }))
-            ->orderByDesc('id')
-            ->limit(25)
-            ->get();
+        $myInvoices = $this->showMyInvoicesModal
+            ? Sale::query()
+                ->with(['revisions.creator', 'returns', 'correctionOf', 'correctedBy'])
+                ->where('created_by', auth()->id())
+                ->when(trim($this->myInvoicesSearch) !== '', fn ($q) => $q->where(function ($sub): void {
+                    $needle = '%'.trim($this->myInvoicesSearch).'%';
+                    $sub->where('invoice_number', 'like', $needle)
+                        ->orWhere('customer_free_name', 'like', $needle)
+                        ->orWhere('customer_name_snapshot', 'like', $needle);
+                }))
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get()
+            : collect();
 
         $historySale = $this->historySaleId
             ? Sale::query()->with(['revisions.creator', 'returns.items', 'creditNotes', 'correctionOf', 'correctedBy'])->find($this->historySaleId)

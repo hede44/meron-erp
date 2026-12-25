@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>Purchase Receipt {{ $purchase->invoice_number }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         @page { size: A4; margin: 14mm; }
         body { font-family: 'IBM Plex Sans Arabic', Arial, sans-serif; font-size: 12px; color: #18181b; }

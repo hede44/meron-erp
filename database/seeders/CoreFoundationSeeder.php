@@ -141,7 +141,7 @@ class CoreFoundationSeeder extends Seeder
             'business_name_ckb' => 'گۆشتفرۆشی مێرۆن — MERON',
             'business_name_en' => 'MERON Meat Market ERP',
             'business_name_ar' => 'ملحمة ميرون — MERON',
-            'business_phone' => '+964 750 000 0000',
+            'business_phone' => '750 999 9490 / 07767909990',
             'business_address' => 'هەولێر، هەرێمی کوردستان، عێراق',
             'date_format' => 'd-m-Y',
             'numeral_system' => 'western',
@@ -170,6 +170,23 @@ class CoreFoundationSeeder extends Seeder
 
         if (! $admin->hasRole(UserRole::SuperAdmin->value)) {
             $admin->assignRole(UserRole::SuperAdmin->value);
+        }
+
+        $cashier = User::query()->firstOrCreate(
+            ['email' => 'cashier@meron.com'],
+            [
+                'branch_id' => $branch->id,
+                'name' => 'کاشێر — Cashier',
+                'phone' => '750 999 9490',
+                'password' => Hash::make('123456'),
+                'locale' => 'ckb',
+                'numeral_system' => 'western',
+                'is_active' => true,
+            ],
+        );
+
+        if (! $cashier->hasRole(UserRole::Cashier->value)) {
+            $cashier->assignRole(UserRole::Cashier->value);
         }
     }
 }

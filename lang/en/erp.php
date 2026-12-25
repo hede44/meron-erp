@@ -398,6 +398,27 @@ return [
         'retry_print' => 'Retry Print',
         'usd_equivalent' => 'USD Equivalent',
         'usd_unavailable' => 'USD equivalent unavailable',
+        'logout' => 'Sign Out',
+    ],
+
+    'receipt' => [
+        'title' => 'Sales Receipt',
+        'invoice_no' => 'Invoice #',
+        'date' => 'Date',
+        'cashier' => 'Cashier',
+        'customer' => 'Customer',
+        'item' => 'Item',
+        'qty' => 'Qty',
+        'unit_price' => 'Price',
+        'total' => 'Total',
+        'subtotal' => 'Subtotal',
+        'discount' => 'Discount',
+        'grand_total' => 'Total (IQD)',
+        'applied_rate' => 'Exchange Rate',
+        'paid_iqd' => 'Paid (IQD)',
+        'paid_usd' => 'Paid (USD)',
+        'change' => 'Change (IQD)',
+        'print' => 'Print Receipt',
     ],
 
     'reports' => [

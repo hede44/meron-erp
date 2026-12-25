@@ -216,4 +216,71 @@ class Phase4RetailPosTest extends TestCase
 
         $this->actingAs($butcher)->get('/pos')->assertForbidden();
     }
+
+    public function test_seeded_cashier_only_account_27_kurdish_products_with_images_and_auto_print_receipt(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@meron.com')->firstOrFail();
+
+        $this->assertTrue($cashier->hasRole(UserRole::Cashier->value));
+        $this->assertFalse($cashier->hasRole(UserRole::SuperAdmin->value));
+        $this->assertFalse($cashier->can('view_dashboard'));
+        $this->assertTrue($cashier->can('access_retail_pos'));
+
+        // Cashier landing on /admin redirects straight to /pos and cannot open admin-only pages
+        $this->actingAs($cashier)->get('/admin')->assertRedirect(route('erp.pos'));
+        $this->actingAs($cashier)->get('/admin/business-settings-page')->assertForbidden();
+        $this->actingAs($cashier)->get('/admin/expenses')->assertForbidden();
+        $this->actingAs($cashier)->get('/pos')->assertOk();
+
+        // All 27 requested Kurdish butcher products exist with real images on disk
+        $expectedItems = [
+            'بەرخ کامل', 'ڕانی بەرخی', 'پشتی بەرخی', 'بەرزۆلە', 'ملی بەرخی',
+            'قۆزی بەرخ', 'جەرگوناوی بەرخ', 'جەرگی بەرخی', 'جەرگی گۆلکی', 'نەرمکی بەرخ',
+            'کەبابی بەرخ', 'پەراسوی بەرخ', 'سەروپێ بەرخ', 'نەرمکی گۆلک', 'پشتی گۆلکی',
+            'ڕانی گۆلکی', 'ملی گۆلکی(بە ئێسک)', 'ملی گۆلکی(بێ ئێسک)', 'سیپەلاک بەرخ',
+            'سیپەلاک گۆلک', 'کەبابی گۆلک', 'سەروپێی گۆلک', 'پەراسوی گۆلک بە ئێسک',
+            'پەراسوی گۆلک بێ ئێسک', 'ستەیک', 'حەبلی بەرخ', 'حەبلی گۆلک',
+        ];
+
+        foreach ($expectedItems as $nameCkb) {
+            $product = Product::query()->where('name_ckb', $nameCkb)->first();
+            $this->assertNotNull($product, "Missing seeded product: {$nameCkb}");
+            $this->assertNotEmpty($product->image_path, "Missing image_path for {$nameCkb}");
+            $this->assertFileExists(public_path($product->image_path));
+            $this->assertNotNull($product->image_url);
+        }
+
+        // Verify checkout auto-print event & redesigned receipt font + phone numbers
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'LAMB-FRESH-01')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
+
+        app(BulkMeatPurchaseService::class)->confirm([
+            'branch_id' => $branch->id,
+            'product_id' => $lamb->id,
+            'total_weight_kg' => '20.000',
+            'total_price_iqd' => 300000,
+            'paid_amount_iqd' => 300000,
+            'financial_account_id' => $mainCash->id,
+            'user_id' => $admin->id,
+        ]);
+
+        $sale = app(RetailPosService::class)->checkout([
+            'branch_id' => $branch->id,
+            'received_cash' => 24000,
+            'user_id' => $cashier->id,
+            'items' => [
+                ['product_id' => $lamb->id, 'quantity' => '1.000'],
+            ],
+        ]);
+
+        $this->actingAs($cashier)
+            ->get(route('erp.receipt.print', ['sale' => $sale->id, 'auto' => 1]))
+            ->assertOk()
+            ->assertSee('IBM Plex Sans Arabic')
+            ->assertSee('750 999 9490')
+            ->assertSee('07767909990')
+            ->assertSee('window.print()', false);
+    }
 }

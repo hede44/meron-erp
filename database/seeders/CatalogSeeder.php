@@ -112,6 +112,7 @@ class CatalogSeeder extends Seeder
                 'wholesale_price' => 14500,
                 'min_selling_price' => 13500,
                 'min_stock_level' => 25,
+                'image_path' => 'images/products/veal-leg.jpg',
                 'show_in_pos_quick' => true,
             ],
         );
@@ -134,17 +135,18 @@ class CatalogSeeder extends Seeder
                 'wholesale_price' => 20000,
                 'min_selling_price' => 19000,
                 'min_stock_level' => 20,
+                'image_path' => 'images/products/lamb-chops-ribs.jpg',
                 'show_in_pos_quick' => true,
             ],
         );
 
         $lambCuts = [
-            ['LAMB-LEG-01', '2000004', 'ڕانی بەرخ', 'Lamb Leg', 'فخذ غنم', 24000, 22000, 20500],
-            ['LAMB-RIBS-01', '2000005', 'پەراسووی بەرخ', 'Lamb Ribs', 'أضلاع غنم', 21000, 19500, 18000],
-            ['LAMB-SHLD-01', '2000006', 'شانەی بەرخ', 'Lamb Shoulder', 'كتف غنم', 22500, 20500, 19000],
+            ['LAMB-LEG-01', '2000004', 'ڕانی بەرخی', 'Lamb Leg', 'فخذ غنم', 24000, 22000, 20500, 'images/products/lamb-leg-shank.jpg'],
+            ['LAMB-RIBS-01', '2000005', 'پەراسوی بەرخ', 'Lamb Ribs', 'أضلاع غنم', 21000, 19500, 18000, 'images/products/lamb-chops-ribs.jpg'],
+            ['LAMB-SHLD-01', '2000006', 'شانەی بەرخ', 'Lamb Shoulder', 'كتف غنم', 22500, 20500, 19000, 'images/products/lamb-neck-boneless.jpg'],
         ];
-        foreach ($lambCuts as [$sku, $barcode, $ckb, $en, $ar, $retail, $wholesale, $min]) {
-            Product::query()->firstOrCreate(
+        foreach ($lambCuts as [$sku, $barcode, $ckb, $en, $ar, $retail, $wholesale, $min, $img]) {
+            Product::query()->updateOrCreate(
                 ['sku' => $sku],
                 [
                     'primary_barcode' => $barcode,
@@ -162,12 +164,67 @@ class CatalogSeeder extends Seeder
                     'wholesale_price' => $wholesale,
                     'min_selling_price' => $min,
                     'min_stock_level' => 10,
+                    'image_path' => $img,
                     'show_in_pos_quick' => true,
                 ],
             );
         }
 
-        Product::query()->firstOrCreate(
+        // Complete MERON Butcher Shop Product Catalog (Kurdish Cuts with Images)
+        $butcherCatalog = [
+            ['LAMB-WHOLE-01', '2000101', 'بەرخ کامل', 'Whole Lamb', 'خروف كامل', 'lamb', 'POOL-LAMB', true, 18500, 17500, 16500, 'images/products/whole-lamb.jpg'],
+            ['LAMB-BACK-01', '2000102', 'پشتی بەرخی', 'Lamb Back Loin', 'ظهر غنم', 'lamb', 'POOL-LAMB', true, 24000, 22000, 20500, 'images/products/lamb-chops-ribs.jpg'],
+            ['LAMB-CHOP-01', '2000103', 'بەرزۆلە', 'Lamb Chops (Berzole)', 'ريش غنم (برزل)', 'lamb', 'POOL-LAMB', true, 25000, 23000, 21500, 'images/products/lamb-chops-ribs.jpg'],
+            ['LAMB-NECK-01', '2000104', 'ملی بەرخی', 'Lamb Neck', 'رقبة غنم', 'lamb', 'POOL-LAMB', true, 20000, 18500, 17000, 'images/products/lamb-neck-boneless.jpg'],
+            ['LAMB-SHANK-01', '2000105', 'قۆزی بەرخ', 'Lamb Shank (Qozi)', 'موزة غنم (قوزي)', 'lamb', 'POOL-LAMB', true, 23500, 21500, 20000, 'images/products/lamb-leg-shank.jpg'],
+            ['LAMB-OFFAL-01', '2000106', 'جەرگوناوی بەرخ', 'Lamb Liver & Pluck', 'معلاق غنم كامل', 'lamb', null, false, 16000, 14500, 13000, 'images/products/liver-offal.jpg'],
+            ['LAMB-LIVER-01', '2000107', 'جەرگی بەرخی', 'Lamb Liver', 'كبدة غنم', 'lamb', null, false, 20000, 18500, 17000, 'images/products/liver-offal.jpg'],
+            ['VEAL-LIVER-01', '2000108', 'جەرگی گۆلکی', 'Veal Liver', 'كبدة عجل', 'beef', null, false, 18000, 16500, 15000, 'images/products/liver-offal.jpg'],
+            ['LAMB-SOFT-01', '2000109', 'نەرمکی بەرخ', 'Boneless Lamb', 'لحم غنم صافي بدون عظم', 'lamb', 'POOL-LAMB', true, 27000, 25000, 23500, 'images/products/lamb-neck-boneless.jpg'],
+            ['KEBAB-LAMB-01', '2000110', 'کەبابی بەرخ', 'Lamb Kebab', 'كباب غنم', 'kebab', 'POOL-LAMB', true, 22000, 20000, 18500, 'images/products/kebab.jpg'],
+            ['LAMB-SERUPE-01', '2000111', 'سەروپێ بەرخ', 'Lamb Head & Trotters', 'باجة / كوارع غنم', 'lamb', null, false, 15000, 13500, 12000, 'images/products/serupe.jpg'],
+            ['VEAL-SOFT-01', '2000112', 'نەرمکی گۆلک', 'Boneless Veal', 'لحم عجل صافي بدون عظم', 'beef', 'POOL-VEAL', true, 22000, 20000, 18500, 'images/products/veal-boneless.jpg'],
+            ['VEAL-BACK-01', '2000113', 'پشتی گۆلکی', 'Veal Back Loin', 'ظهر عجل', 'beef', 'POOL-VEAL', true, 20500, 19000, 17500, 'images/products/veal-boneless.jpg'],
+            ['VEAL-LEG-01', '2000114', 'ڕانی گۆلکی', 'Veal Leg', 'فخذ عجل', 'beef', 'POOL-VEAL', true, 20000, 18500, 17000, 'images/products/veal-leg.jpg'],
+            ['VEAL-NECK-BONE-01', '2000115', 'ملی گۆلکی(بە ئێسک)', 'Veal Neck (Bone-in)', 'رقبة عجل بالعظم', 'beef', 'POOL-VEAL', true, 16500, 15000, 14000, 'images/products/veal-neck.jpg'],
+            ['VEAL-NECK-BONELESS-01', '2000116', 'ملی گۆلکی(بێ ئێسک)', 'Veal Neck (Boneless)', 'رقبة عجل بدون عظم', 'beef', 'POOL-VEAL', true, 19500, 18000, 16500, 'images/products/veal-neck.jpg'],
+            ['LAMB-SPLEEN-01', '2000117', 'سیپەلاک بەرخ', 'Lamb Spleen', 'طحال غنم', 'lamb', null, false, 14000, 12500, 11000, 'images/products/liver-offal.jpg'],
+            ['VEAL-SPLEEN-01', '2000118', 'سیپەلاک گۆلک', 'Veal Spleen', 'طحال عجل', 'beef', null, false, 13000, 11500, 10000, 'images/products/liver-offal.jpg'],
+            ['KEBAB-VEAL-01', '2000119', 'کەبابی گۆلک', 'Veal Kebab', 'كباب عجل', 'kebab', 'POOL-VEAL', true, 18500, 17000, 15500, 'images/products/kebab.jpg'],
+            ['VEAL-SERUPE-01', '2000120', 'سەروپێی گۆلک', 'Veal Head & Trotters', 'باجة / كوارع عجل', 'beef', null, false, 14000, 12500, 11000, 'images/products/serupe.jpg'],
+            ['VEAL-RIBS-BONE-01', '2000121', 'پەراسوی گۆلک بە ئێسک', 'Veal Ribs (Bone-in)', 'أضلاع عجل بالعظم', 'beef', 'POOL-VEAL', true, 17000, 15500, 14500, 'images/products/veal-ribs.jpg'],
+            ['VEAL-RIBS-BONELESS-01', '2000122', 'پەراسوی گۆلک بێ ئێسک', 'Veal Ribs (Boneless)', 'أضلاع عجل بدون عظم', 'beef', 'POOL-VEAL', true, 21000, 19500, 18000, 'images/products/veal-ribs.jpg'],
+            ['STEAK-01', '2000123', 'ستەیک', 'Beef Steak', 'ستيك لحم', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'images/products/steak.jpg'],
+            ['LAMB-HABLI-01', '2000124', 'حەبلی بەرخ', 'Lamb Tenderloin (Habli)', 'فلتو غنم (حبلي)', 'lamb', 'POOL-LAMB', true, 28000, 26000, 24000, 'images/products/lamb-neck-boneless.jpg'],
+            ['VEAL-HABLI-01', '2000125', 'حەبلی گۆلک', 'Veal Tenderloin (Habli)', 'فلتو عجل (حبلي)', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'images/products/veal-boneless.jpg'],
+        ];
+
+        foreach ($butcherCatalog as [$sku, $barcode, $ckb, $en, $ar, $catKey, $poolKey, $isShared, $retail, $wholesale, $min, $img]) {
+            Product::query()->updateOrCreate(
+                ['sku' => $sku],
+                [
+                    'primary_barcode' => $barcode,
+                    'name_ckb' => $ckb,
+                    'name_en' => $en,
+                    'name_ar' => $ar,
+                    'category_id' => $catMap[$catKey]->id,
+                    'meat_stock_pool_id' => $poolKey ? $poolMap[$poolKey]->id : null,
+                    'inventory_mode' => $isShared ? InventoryMode::SharedPool->value : InventoryMode::Individual->value,
+                    'product_type' => ProductType::WeightBased->value,
+                    'base_unit_id' => $unitMap['kg']->id,
+                    'default_purchase_unit_id' => $unitMap['kg']->id,
+                    'default_selling_unit_id' => $unitMap['kg']->id,
+                    'retail_price' => $retail,
+                    'wholesale_price' => $wholesale,
+                    'min_selling_price' => $min,
+                    'min_stock_level' => 10,
+                    'image_path' => $img,
+                    'show_in_pos_quick' => true,
+                ],
+            );
+        }
+
+        Product::query()->updateOrCreate(
             ['sku' => 'VEAL-FRESH-01'],
             [
                 'primary_barcode' => '2000007',
@@ -185,6 +242,7 @@ class CatalogSeeder extends Seeder
                 'wholesale_price' => 16500,
                 'min_selling_price' => 15500,
                 'min_stock_level' => 20,
+                'image_path' => 'images/products/veal-boneless.jpg',
                 'show_in_pos_quick' => true,
             ],
         );

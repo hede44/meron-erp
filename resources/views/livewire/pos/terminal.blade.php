@@ -18,7 +18,18 @@
             }
             const frame = document.getElementById('pos-print-frame');
             if (frame) {
-                frame.src = detail.url + '&t=' + Date.now();
+                frame.onload = () => {
+                    setTimeout(() => {
+                        try {
+                            frame.contentWindow.focus();
+                            frame.contentWindow.print();
+                            $wire.markPrintStatus(detail.saleId, true);
+                        } catch (error) {
+                            $wire.markPrintStatus(detail.saleId, false);
+                        }
+                    }, 250);
+                };
+                frame.src = detail.url + '&iframe=1&t=' + Date.now();
             } else {
                 window.open(detail.url, '_blank');
             }
@@ -30,17 +41,29 @@
     @keydown.window.f8.prevent="$wire.holdOrder()"
     @keydown.window.escape.prevent="$wire.clearCart()"
 >
-    <iframe id="pos-print-frame" class="hidden" title="POS Receipt Print Frame"></iframe>
+    <iframe id="pos-print-frame" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;" title="POS Receipt Print Frame"></iframe>
 
     {{-- Top Navigation Header (Clean MERON Red Branding, Non-Cramped) --}}
     <header class="bg-white border-b border-zinc-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
-            <a
-                href="/admin"
-                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold transition"
-            >
-                ← {{ __('erp.actions.return_to_dashboard') }}
-            </a>
+            @if ($currentUser?->can('view_dashboard'))
+                <a
+                    href="/admin"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold transition"
+                >
+                    ← {{ __('erp.actions.return_to_dashboard') }}
+                </a>
+            @else
+                <form method="POST" action="{{ route('filament.admin.auth.logout') }}" class="inline">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-rose-50 hover:text-rose-700 text-zinc-700 text-xs font-bold transition"
+                    >
+                        🚪 {{ __('erp.pos.logout') }}
+                    </button>
+                </form>
+            @endif
             <div class="flex items-center gap-2.5">
                 <img src="{{ asset('images/meron-logo.png') }}" alt="MERON" class="h-9 w-auto object-contain" />
                 <h1 class="text-lg font-extrabold tracking-tight text-zinc-900">
@@ -201,8 +224,8 @@
                         <div class="bg-white rounded-2xl border border-zinc-200/90 hover:border-[#A31621]/50 hover:shadow-md transition p-3 flex flex-col justify-between gap-2.5">
                             {{-- Top Visual Thumbnail / Stock Pill --}}
                             <div class="relative rounded-xl bg-zinc-100 h-28 flex items-center justify-center overflow-hidden">
-                                @if ($product->image_path)
-                                    <img src="{{ asset('storage/'.$product->image_path) }}" alt="{{ $product->localized_name }}" class="w-full h-full object-cover" />
+                                @if ($product->image_url)
+                                    <img src="{{ $product->image_url }}" alt="{{ $product->localized_name }}" class="w-full h-full object-cover" />
                                 @else
                                     <div class="flex flex-col items-center justify-center text-center px-2">
                                         <img src="{{ asset('images/meron-logo.png') }}" alt="MERON" class="h-14 w-auto object-contain opacity-85" />

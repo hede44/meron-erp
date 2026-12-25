@@ -28,6 +28,15 @@ class Dashboard extends BaseDashboard
 {
     use HasFiltersForm;
 
+    public function mount(): void
+    {
+        $user = auth()->user();
+
+        if ($user && ! $user->can('view_dashboard') && $user->can('access_retail_pos')) {
+            $this->redirect(route('erp.pos'));
+        }
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('erp.nav_items.dashboard');

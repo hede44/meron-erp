@@ -14,6 +14,7 @@ Production-ready Meat Market ERP and POS system built with Laravel 13, Filament 
 - **Admin Panel:** `/admin`
 - **Retail POS:** `/pos`
 - **Customer Display:** `/customer-display/{uuid}`
-- **Demo Preview Login:** `admin@meron.com` / `123456`
+- **Admin Login:** `admin@meron.com` / `123456`
+- **Cashier-Only Login:** `cashier@meron.com` / `123456`
 
 See [docs/08-cloud-preview-deployment.md](docs/08-cloud-preview-deployment.md) for deployment instructions.

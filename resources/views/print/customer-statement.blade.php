@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>Statement - {{ $statement['customer']->business_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         @page { size: A4; margin: 15mm; }
         body { font-family: 'IBM Plex Sans Arabic', Arial, sans-serif; color: #111; font-size: 12px; margin: 0; padding: 20px; }

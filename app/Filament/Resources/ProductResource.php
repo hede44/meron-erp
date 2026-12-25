@@ -20,6 +20,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -118,6 +119,7 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('image_url')->label('وێنە')->circular(),
                 TextColumn::make('sku')->label('کۆد')->searchable()->sortable()->badge(),
                 TextColumn::make('name_ckb')->label(__('erp.fields.name'))->searchable()->sortable(),
                 TextColumn::make('category.name_ckb')->label(__('erp.nav_items.categories'))->sortable(),

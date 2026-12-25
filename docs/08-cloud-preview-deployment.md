@@ -37,10 +37,8 @@ All preview defaults (`DB_CONNECTION=sqlite`, Kurdish `ckb` locale, auto-seeded 
 
 ## Demo Login Credentials (Seeded Preview)
 
-- **Admin Panel**: `/admin`
-- **POS Screen**: `/pos`
-- **Email**: `admin@meron.com`
-- **Password**: `123456`
+- **Admin Panel**: `/admin` — `admin@meron.com` / `123456`
+- **Cashier Only (POS)**: `/pos` — `cashier@meron.com` / `123456`
 
 ---
 

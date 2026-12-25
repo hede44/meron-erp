@@ -95,4 +95,5 @@ if [ "${DB_CONNECTION}" = "sqlite" ]; then
     chmod -R 775 "${SQLITE_DIR}"
 fi
 
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
 exec apache2-foreground

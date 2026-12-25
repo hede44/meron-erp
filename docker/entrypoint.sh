@@ -89,4 +89,10 @@ php artisan filament:optimize || true
 chown -R www-data:www-data storage bootstrap/cache database
 chmod -R 775 storage bootstrap/cache database
 
+if [ "${DB_CONNECTION}" = "sqlite" ]; then
+    SQLITE_DIR="$(dirname "${DB_DATABASE}")"
+    chown -R www-data:www-data "${SQLITE_DIR}"
+    chmod -R 775 "${SQLITE_DIR}"
+fi
+
 exec apache2-foreground

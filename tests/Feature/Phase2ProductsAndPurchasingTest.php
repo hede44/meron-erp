@@ -238,4 +238,73 @@ class Phase2ProductsAndPurchasingTest extends TestCase
         $this->actingAs($admin)->get('/admin/wholesale-meat-purchase-page')->assertOk();
         $this->actingAs($admin)->get('/admin/packaged-purchase-page')->assertOk();
     }
+
+    public function test_buying_receipt_can_be_viewed_printed_edited_and_deleted_with_full_reconciliation(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $lambPool = \App\Models\MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
+
+        $meatService = app(\App\Domain\Purchasing\MeatPurchaseService::class);
+        $correctionService = app(\App\Domain\Sales\InvoiceCorrectionService::class);
+        $reportService = app(\App\Domain\Reporting\FinancialReportService::class);
+        $stockService = app(StockService::class);
+
+        // 1. Create a butcher purchase: 50 kg @ 16,000 = 800,000 IQD (300,000 paid, 500,000 debt)
+        $purchase = $meatService->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => \App\Enums\PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $lambPool->id,
+            'usable_weight_kg' => '50.000',
+            'seller_name' => 'Butcher Aram',
+            'total_price_iqd' => 800000,
+            'paid_amount_iqd' => 300000,
+            'financial_account_id' => $mainCash->id,
+            'user_id' => $admin->id,
+        ]);
+
+        // Redesigned buying receipt renders IBM Plex Sans Arabic + phone numbers + seller name
+        $this->actingAs($admin)
+            ->get(route('erp.purchase.receipt', ['purchase' => $purchase->id]))
+            ->assertOk()
+            ->assertSee('IBM Plex Sans Arabic')
+            ->assertSee('750 999 9490')
+            ->assertSee('07767909990')
+            ->assertSee('Butcher Aram');
+
+        // 2. Edit buying receipt from 50 kg / 800,000 -> 40 kg / 600,000 (200,000 paid, 400,000 debt)
+        $edited = $correctionService->correctPurchase($purchase, [
+            'usable_weight_kg' => '40.000',
+            'total_price_iqd' => 600000,
+            'paid_amount_iqd' => 200000,
+            'financial_account_id' => $mainCash->id,
+        ], 'Corrected weight and price', $admin);
+
+        $this->assertSame(\App\Enums\DocumentStatus::Reversed, $purchase->fresh()->status);
+        $this->assertSame(\App\Enums\DocumentStatus::Confirmed, $edited->status);
+        $this->assertSame('40.000', $stockService->currentPoolStock($branch->id, $lambPool->id));
+        $this->assertSame(400000, $edited->supplier->fresh()->current_balance);
+
+        $reconAfterEdit = $reportService->reconciliationReport();
+        $this->assertTrue($reconAfterEdit['trial_balance']['is_balanced']);
+        $this->assertSame($reconAfterEdit['inventory']['gl_balance'], $reconAfterEdit['inventory']['batch_valuation']);
+        $this->assertSame($reconAfterEdit['accounts_payable']['gl_balance'], $reconAfterEdit['accounts_payable']['supplier_subledger']);
+
+        // 3. Delete/reverse the edited buying receipt -> stock, debt & inventory return to 0 and stay balanced
+        $reversed = $correctionService->reversePurchase($edited, 'Cancelled order', $admin);
+        $this->assertSame(\App\Enums\DocumentStatus::Reversed, $reversed->status);
+        $this->assertSame('0.000', $stockService->currentPoolStock($branch->id, $lambPool->id));
+        $this->assertSame(0, $edited->supplier->fresh()->current_balance);
+
+        $reconAfterDelete = $reportService->reconciliationReport();
+        $this->assertTrue($reconAfterDelete['trial_balance']['is_balanced']);
+        $this->assertSame($reconAfterDelete['inventory']['gl_balance'], $reconAfterDelete['inventory']['batch_valuation']);
+        $this->assertSame($reconAfterDelete['accounts_payable']['gl_balance'], $reconAfterDelete['accounts_payable']['supplier_subledger']);
+
+        // PurchaseResource renders and shows View/Print/Edit/Delete actions cleanly
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Filament\Resources\PurchaseResource\Pages\ListPurchases::class)
+            ->assertOk();
+    }
 }

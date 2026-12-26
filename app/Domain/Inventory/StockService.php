@@ -327,4 +327,108 @@ class StockService
             ];
         });
     }
+
+    /**
+     * Reverse inventory batches received by a specific purchase invoice without distorting older batch costs.
+     */
+    public function reversePurchaseBatches(
+        int $branchId,
+        int $purchaseId,
+        string $referenceType,
+        string $notes,
+        ?int $userId = null,
+    ): void {
+        DB::transaction(function () use ($branchId, $purchaseId, $referenceType, $notes, $userId): void {
+            $batches = InventoryBatch::query()
+                ->where('branch_id', $branchId)
+                ->where('source_type', BatchSourceType::Purchase->value)
+                ->where('source_id', $purchaseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($batches as $batch) {
+                $initial = (string) $batch->initial_quantity;
+                $remaining = (string) $batch->remaining_quantity;
+
+                if (bccomp($remaining, $initial, 3) < 0) {
+                    throw new \RuntimeException(
+                        __('erp.errors.purchase_stock_already_used') !== 'erp.errors.purchase_stock_already_used'
+                            ? __('erp.errors.purchase_stock_already_used')
+                            : 'Cannot modify or delete this purchase because some of its stock has already been sold or used.'
+                    );
+                }
+
+                $pool = $batch->meat_stock_pool_id
+                    ? MeatStockPool::query()->whereKey($batch->meat_stock_pool_id)->lockForUpdate()->first()
+                    : null;
+                $product = Product::query()->whereKey($batch->product_id)->lockForUpdate()->first();
+
+                $currentQty = $pool
+                    ? $this->currentPoolStock($branchId, $pool->id)
+                    : $this->currentStock($branchId, (int) $batch->product_id);
+
+                $batch->forceFill([
+                    'remaining_quantity' => '0.000',
+                    'status' => 'reversed',
+                ])->save();
+
+                $afterQty = bcsub($currentQty, $initial, 3);
+                if (bccomp($afterQty, '0', 3) < 0) {
+                    $afterQty = '0.000';
+                }
+
+                StockMovement::query()->create([
+                    'branch_id' => $branchId,
+                    'product_id' => $batch->product_id,
+                    'meat_stock_pool_id' => $batch->meat_stock_pool_id,
+                    'inventory_batch_id' => $batch->id,
+                    'movement_type' => StockMovementType::Adjustment->value,
+                    'quantity_change' => '-'.$initial,
+                    'balance_after' => $afterQty,
+                    'unit_cost' => $batch->unit_cost,
+                    'total_cost' => Money::multiplyToIqd($initial, (string) $batch->unit_cost),
+                    'reference_type' => $referenceType,
+                    'reference_id' => $purchaseId,
+                    'notes' => $notes,
+                    'created_by' => $userId ?? auth()->id(),
+                    'created_at' => now(),
+                ]);
+
+                // Recalculate weighted-average cost from remaining active batches
+                $activeBatches = InventoryBatch::query()
+                    ->where('branch_id', $branchId)
+                    ->where('status', 'active')
+                    ->where('remaining_quantity', '>', 0)
+                    ->when(
+                        $pool !== null,
+                        fn ($q) => $q->where('meat_stock_pool_id', $pool->id),
+                        fn ($q) => $q->where('product_id', $batch->product_id)->whereNull('meat_stock_pool_id'),
+                    )
+                    ->get();
+
+                $totalQty = '0.000';
+                $totalValue = '0.000000';
+                foreach ($activeBatches as $active) {
+                    $qty = (string) $active->remaining_quantity;
+                    $totalQty = bcadd($totalQty, $qty, 3);
+                    $totalValue = bcadd($totalValue, bcmul($qty, (string) $active->unit_cost, 6), 6);
+                }
+
+                $recalculatedAvg = bccomp($totalQty, '0', 3) > 0
+                    ? bcdiv($totalValue, $totalQty, 4)
+                    : '0.0000';
+
+                if ($pool) {
+                    $pool->forceFill(['average_cost' => $recalculatedAvg])->save();
+                    Product::query()
+                        ->where('meat_stock_pool_id', $pool->id)
+                        ->where('inventory_mode', 'shared_pool')
+                        ->update(['average_cost' => $recalculatedAvg]);
+                } elseif ($product) {
+                    $product->forceFill(['average_cost' => $recalculatedAvg])->save();
+                }
+            }
+        });
+    }
 }

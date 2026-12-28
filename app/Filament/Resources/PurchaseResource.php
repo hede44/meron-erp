@@ -187,17 +187,16 @@ class PurchaseResource extends Resource
                                 ->minItems(1)
                                 ->columnSpanFull();
                         } else {
-                            if ($record->meat_stock_pool_id) {
-                                $fields[] = Select::make('meat_stock_pool_id')
-                                    ->label(__('erp.fields.meat_stock_pool'))
-                                    ->options(fn () => MeatStockPool::query()->where('is_active', true)->pluck('name_ckb', 'id'))
-                                    ->required();
-                            } else {
-                                $fields[] = Select::make('product_id')
-                                    ->label(__('erp.fields.product'))
-                                    ->options(fn () => Product::query()->where('is_active', true)->pluck('name_ckb', 'id'))
-                                    ->required();
-                            }
+                            $fields[] = Select::make('meat_stock_pool_id')
+                                ->label(__('erp.fields.meat_pool'))
+                                ->options(fn () => MeatStockPool::query()->where('is_active', true)->pluck('name_ckb', 'id'))
+                                ->searchable();
+
+                            $fields[] = Select::make('product_id')
+                                ->label(__('erp.fields.product'))
+                                ->placeholder(__('erp.fields.general_pool_option'))
+                                ->options(fn () => Product::query()->where('is_active', true)->pluck('name_ckb', 'id'))
+                                ->searchable();
 
                             if ($isMarket) {
                                 $fields[] = TextInput::make('animal_count')

@@ -83,6 +83,7 @@ class MeatPurchasePage extends Page implements HasForms
         $this->form->fill([
             'purchase_category' => $validMode,
             'meat_stock_pool_id' => $defaultPool?->id,
+            'product_id' => null,
             'has_usable_weight' => false,
             'currency_code' => CurrencyCode::Iqd->value,
             'payment_mode' => 'paid_all',
@@ -103,6 +104,7 @@ class MeatPurchasePage extends Page implements HasForms
             if ($mode === PurchaseCategory::Market->value) {
                 $this->data['seller_name'] = null;
                 $this->data['seller_phone'] = null;
+                $this->data['product_id'] = null;
             }
         }
     }
@@ -123,8 +125,62 @@ class MeatPurchasePage extends Page implements HasForms
                                 ->get()
                                 ->pluck(LocaleHelper::current() === 'en' ? 'name_en' : 'name_ckb', 'id'))
                             ->searchable()
-                            ->required()
-                            ->live(),
+                            ->required(fn (Get $get): bool => empty($get('product_id')))
+                            ->live()
+                            ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                                $selectedProductId = $get('product_id');
+                                if (! $selectedProductId) {
+                                    return;
+                                }
+
+                                $productPoolId = Product::query()->whereKey($selectedProductId)->value('meat_stock_pool_id');
+                                if ($productPoolId && (int) $productPoolId !== (int) $state) {
+                                    $set('product_id', null);
+                                }
+                            }),
+
+                        Select::make('product_id')
+                            ->label(__('erp.fields.product'))
+                            ->placeholder(__('erp.fields.general_pool_option'))
+                            ->visible(fn (Get $get): bool => ($get('purchase_category') ?? '') === PurchaseCategory::Butcher->value)
+                            ->options(function (Get $get): array {
+                                $nameColumn = match (LocaleHelper::current()) {
+                                    'en' => 'name_en',
+                                    'ar' => 'name_ar',
+                                    default => 'name_ckb',
+                                };
+                                $poolId = $get('meat_stock_pool_id');
+
+                                $baseQuery = Product::query()
+                                    ->whereHas('baseUnit', fn ($query) => $query->where('is_weight', true))
+                                    ->where('is_active', true);
+
+                                if ($poolId) {
+                                    $poolProducts = (clone $baseQuery)
+                                        ->where('meat_stock_pool_id', $poolId)
+                                        ->orderBy('id')
+                                        ->pluck($nameColumn, 'id')
+                                        ->all();
+
+                                    if ($poolProducts !== []) {
+                                        return $poolProducts;
+                                    }
+                                }
+
+                                return $baseQuery->orderBy('id')->pluck($nameColumn, 'id')->all();
+                            })
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(function ($state, callable $set): void {
+                                if (! $state) {
+                                    return;
+                                }
+
+                                $productPoolId = Product::query()->whereKey($state)->value('meat_stock_pool_id');
+                                if ($productPoolId) {
+                                    $set('meat_stock_pool_id', $productPoolId);
+                                }
+                            }),
 
                         Select::make('seller_name')
                             ->label(fn (Get $get): string => ($get('purchase_category') ?? '') === PurchaseCategory::Butcher->value
@@ -251,14 +307,6 @@ class MeatPurchasePage extends Page implements HasForms
                             ->visible(fn (Get $get): bool => ($get('purchase_category') ?? '') !== PurchaseCategory::Market->value)
                             ->maxLength(32),
 
-                        Select::make('product_id')
-                            ->label(__('erp.nav_items.products'))
-                            ->options(fn () => Product::query()
-                                ->whereHas('baseUnit', fn ($q) => $q->where('is_weight', true))
-                                ->where('is_active', true)
-                                ->pluck('name_ckb', 'id'))
-                            ->searchable(),
-
                         TextInput::make('carcass_weight_kg')
                             ->label(__('erp.fields.carcass_weight_kg'))
                             ->numeric()
@@ -375,7 +423,8 @@ class MeatPurchasePage extends Page implements HasForms
 
             $this->form->fill([
                 'purchase_category' => $category,
-                'meat_stock_pool_id' => $state['meat_stock_pool_id'],
+                'meat_stock_pool_id' => $state['meat_stock_pool_id'] ?? null,
+                'product_id' => null,
                 'has_usable_weight' => false,
                 'currency_code' => CurrencyCode::Iqd->value,
                 'payment_mode' => 'paid_all',

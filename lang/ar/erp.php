@@ -243,6 +243,7 @@ return [
         'preparation_cost' => 'تكلفة التقطيع والتجهيز (IQD)',
         'other_acquisition_cost' => 'مصاريف شراء أخرى (IQD)',
         'meat_pool' => 'نوع اللحم',
+        'general_pool_option' => 'عام (كامل نوع اللحم)',
         'total_kg' => 'إجمالي الكغم',
         'total_iqd' => 'الإجمالي (IQD)',
         'total_sold_kg' => 'المباع (كغم)',

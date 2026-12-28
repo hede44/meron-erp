@@ -242,6 +242,7 @@ return [
         'preparation_cost' => 'Cutting & Preparation Cost (IQD)',
         'other_acquisition_cost' => 'Other Purchase Cost (IQD)',
         'meat_pool' => 'Meat Type',
+        'general_pool_option' => 'General (Entire Meat Category)',
         'total_kg' => 'Total Weight (kg)',
         'total_iqd' => 'Total Amount (IQD)',
         'total_sold_kg' => 'Total Sold (kg)',

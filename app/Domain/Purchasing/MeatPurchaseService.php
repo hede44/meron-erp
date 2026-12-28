@@ -70,9 +70,9 @@ class MeatPurchaseService
             throw new \InvalidArgumentException('A valid meat product or meat stock pool must be selected.');
         }
 
-        $poolId = ! empty($payload['meat_stock_pool_id'])
-            ? (int) $payload['meat_stock_pool_id']
-            : ($product->usesSharedPool() ? $product->meat_stock_pool_id : null);
+        $poolId = $product->usesSharedPool()
+            ? ($product->meat_stock_pool_id ?: (! empty($payload['meat_stock_pool_id']) ? (int) $payload['meat_stock_pool_id'] : null))
+            : (! empty($payload['product_id']) ? null : (! empty($payload['meat_stock_pool_id']) ? (int) $payload['meat_stock_pool_id'] : null));
 
         $liveWeight = ! empty($payload['live_weight_kg']) ? number_format((float) $payload['live_weight_kg'], 3, '.', '') : null;
         $carcassWeight = ! empty($payload['carcass_weight_kg']) ? number_format((float) $payload['carcass_weight_kg'], 3, '.', '') : null;

@@ -572,4 +572,40 @@ class Phase11OperationsTest extends TestCase
 
         $this->assertSame('18.500', app(StockService::class)->currentStock($branch->id, $lamb->id));
     }
+
+    public function test_butcher_purchase_page_supports_selecting_specific_product_alongside_meat_category(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $lambLiver = Product::query()->where('sku', 'LAMB-LIVER-01')->firstOrFail();
+
+        $owner = User::factory()->create(['branch_id' => $branch->id, 'is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        Livewire::test(MeatPurchasePage::class)
+            ->call('switchMode', PurchaseCategory::Butcher->value)
+            ->set('data.meat_stock_pool_id', $lambPool->id)
+            ->set('data.product_id', $lambLiver->id)
+            ->set('data.seller_name', 'قەسابی ئازاد')
+            ->set('data.usable_weight_kg', '15.000')
+            ->set('data.total_price', 240000)
+            ->set('data.payment_mode', 'paid_all')
+            ->set('data.financial_account_id', $mainCash->id)
+            ->call('confirmPurchase')
+            ->assertHasNoFormErrors();
+
+        $purchase = Purchase::query()->with('items')->latest('id')->first();
+        $this->assertNotNull($purchase);
+        $this->assertSame(PurchaseCategory::Butcher, $purchase->purchase_category);
+        $this->assertSame($lambPool->id, $purchase->meat_stock_pool_id);
+        $this->assertSame('قەسابی ئازاد', $purchase->seller_name);
+        $this->assertSame($lambLiver->id, $purchase->items->first()?->product_id);
+        $this->assertSame($lambLiver->name_ckb, $purchase->items->first()?->product_name_snapshot);
+
+        $lambWhole = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
+        $this->assertSame('15.000', app(StockService::class)->currentStock($branch->id, $lambLiver->id));
+        $this->assertSame('15.000', app(StockService::class)->currentStock($branch->id, $lambWhole->id));
+    }
 }

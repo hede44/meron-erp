@@ -242,6 +242,7 @@ return [
         'preparation_cost' => 'ئامادەکردن و بڕین (IQD)',
         'other_acquisition_cost' => 'خەرجی تر (IQD)',
         'meat_pool' => 'جۆری گۆشت',
+        'general_pool_option' => 'گشتی (هەموو بەشەکانی ئەم جۆرە گۆشتە)',
         'total_kg' => 'کێشی گشتی (کگم)',
         'total_iqd' => 'کۆی گشتی (IQD)',
         'total_sold_kg' => 'کۆی کگم فرۆشراو',

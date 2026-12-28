@@ -318,5 +318,15 @@ class Phase4RetailPosTest extends TestCase
             ->assertSee('750 999 9490')
             ->assertSee('07767909990')
             ->assertSee('window.print()', false);
+
+        // erp:reset-transactions clears all sales/purchases/stock/journals while keeping 27 products & custom prices
+        $lamb->update(['retail_price' => 19500]);
+        $this->artisan('erp:reset-transactions', ['--force' => true])->assertExitCode(0);
+
+        $this->assertSame(0, Sale::query()->count());
+        $this->assertSame(0, \App\Models\Purchase::query()->count());
+        $this->assertSame(27, Product::query()->count());
+        $this->assertSame(19500, $lamb->fresh()->retail_price);
+        $this->assertSame('0.000', $lamb->fresh()->getCurrentStock($branch->id));
     }
 }

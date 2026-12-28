@@ -13,6 +13,7 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 class CatalogSeeder extends Seeder
 {
@@ -94,35 +95,45 @@ class CatalogSeeder extends Seeder
             );
         }
 
-        // Exact 27 requested MERON Butcher Shop products (with images & EAN-13 scale PLUs)
+        // Ensure seeded butcher images are available on the Laravel public storage disk (for Filament FileUpload)
+        $sourceImgDir = public_path('images/products');
+        $targetImgDir = storage_path('app/public/products');
+        if (File::isDirectory($sourceImgDir)) {
+            File::ensureDirectoryExists($targetImgDir);
+            foreach (File::files($sourceImgDir) as $file) {
+                File::copy($file->getPathname(), $targetImgDir.DIRECTORY_SEPARATOR.$file->getFilename());
+            }
+        }
+
+        // Exact 27 requested MERON Butcher Shop products (all lamb cuts/items linked to POOL-LAMB)
         $butcherCatalog = [
-            ['LAMB-WHOLE-01', '2000101', 'بەرخ کامل', 'Whole Lamb', 'خروف كامل', 'lamb', 'POOL-LAMB', true, 18500, 17500, 16500, 'images/products/whole-lamb.jpg'],
-            ['LAMB-LEG-01', '2000004', 'ڕانی بەرخی', 'Lamb Leg', 'فخذ غنم', 'lamb', 'POOL-LAMB', true, 24000, 22000, 20500, 'images/products/lamb-leg-shank.jpg'],
-            ['LAMB-BACK-01', '2000102', 'پشتی بەرخی', 'Lamb Back Loin', 'ظهر غنم', 'lamb', 'POOL-LAMB', true, 24000, 22000, 20500, 'images/products/lamb-chops-ribs.jpg'],
-            ['LAMB-CHOP-01', '2000103', 'بەرزۆلە', 'Lamb Chops (Berzole)', 'ريش غنم (برزل)', 'lamb', 'POOL-LAMB', true, 25000, 23000, 21500, 'images/products/lamb-chops-ribs.jpg'],
-            ['LAMB-NECK-01', '2000104', 'ملی بەرخی', 'Lamb Neck', 'رقبة غنم', 'lamb', 'POOL-LAMB', true, 20000, 18500, 17000, 'images/products/lamb-neck-boneless.jpg'],
-            ['LAMB-SHANK-01', '2000105', 'قۆزی بەرخ', 'Lamb Shank (Qozi)', 'موزة غنم (قوزي)', 'lamb', 'POOL-LAMB', true, 23500, 21500, 20000, 'images/products/lamb-leg-shank.jpg'],
-            ['LAMB-OFFAL-01', '2000106', 'جەرگوناوی بەرخ', 'Lamb Liver & Pluck', 'معلاق غنم كامل', 'lamb', null, false, 16000, 14500, 13000, 'images/products/liver-offal.jpg'],
-            ['LAMB-LIVER-01', '2000107', 'جەرگی بەرخی', 'Lamb Liver', 'كبدة غنم', 'lamb', null, false, 20000, 18500, 17000, 'images/products/liver-offal.jpg'],
-            ['VEAL-LIVER-01', '2000108', 'جەرگی گۆلکی', 'Veal Liver', 'كبدة عجل', 'beef', null, false, 18000, 16500, 15000, 'images/products/liver-offal.jpg'],
-            ['LAMB-SOFT-01', '2000109', 'نەرمکی بەرخ', 'Boneless Lamb', 'لحم غنم صافي بدون عظم', 'lamb', 'POOL-LAMB', true, 27000, 25000, 23500, 'images/products/lamb-neck-boneless.jpg'],
-            ['KEBAB-LAMB-01', '2000110', 'کەبابی بەرخ', 'Lamb Kebab', 'كباب غنم', 'kebab', 'POOL-LAMB', true, 22000, 20000, 18500, 'images/products/kebab.jpg'],
-            ['LAMB-RIBS-01', '2000005', 'پەراسوی بەرخ', 'Lamb Ribs', 'أضلاع غنم', 'lamb', 'POOL-LAMB', true, 21000, 19500, 18000, 'images/products/lamb-chops-ribs.jpg'],
-            ['LAMB-SERUPE-01', '2000111', 'سەروپێ بەرخ', 'Lamb Head & Trotters', 'باجة / كوارع غنم', 'lamb', null, false, 15000, 13500, 12000, 'images/products/serupe.jpg'],
-            ['VEAL-SOFT-01', '2000112', 'نەرمکی گۆلک', 'Boneless Veal', 'لحم عجل صافي بدون عظم', 'beef', 'POOL-VEAL', true, 22000, 20000, 18500, 'images/products/veal-boneless.jpg'],
-            ['VEAL-BACK-01', '2000113', 'پشتی گۆلکی', 'Veal Back Loin', 'ظهر عجل', 'beef', 'POOL-VEAL', true, 20500, 19000, 17500, 'images/products/veal-boneless.jpg'],
-            ['VEAL-LEG-01', '2000114', 'ڕانی گۆلکی', 'Veal Leg', 'فخذ عجل', 'beef', 'POOL-VEAL', true, 20000, 18500, 17000, 'images/products/veal-leg.jpg'],
-            ['VEAL-NECK-BONE-01', '2000115', 'ملی گۆلکی(بە ئێسک)', 'Veal Neck (Bone-in)', 'رقبة عجل بالعظم', 'beef', 'POOL-VEAL', true, 16500, 15000, 14000, 'images/products/veal-neck.jpg'],
-            ['VEAL-NECK-BONELESS-01', '2000116', 'ملی گۆلکی(بێ ئێسک)', 'Veal Neck (Boneless)', 'رقبة عجل بدون عظم', 'beef', 'POOL-VEAL', true, 19500, 18000, 16500, 'images/products/veal-neck.jpg'],
-            ['LAMB-SPLEEN-01', '2000117', 'سیپەلاک بەرخ', 'Lamb Spleen', 'طحال غنم', 'lamb', null, false, 14000, 12500, 11000, 'images/products/liver-offal.jpg'],
-            ['VEAL-SPLEEN-01', '2000118', 'سیپەلاک گۆلک', 'Veal Spleen', 'طحال عجل', 'beef', null, false, 13000, 11500, 10000, 'images/products/liver-offal.jpg'],
-            ['KEBAB-VEAL-01', '2000119', 'کەبابی گۆلک', 'Veal Kebab', 'كباب عجل', 'kebab', 'POOL-VEAL', true, 18500, 17000, 15500, 'images/products/kebab.jpg'],
-            ['VEAL-SERUPE-01', '2000120', 'سەروپێی گۆلک', 'Veal Head & Trotters', 'باجة / كوارع عجل', 'beef', null, false, 14000, 12500, 11000, 'images/products/serupe.jpg'],
-            ['VEAL-RIBS-BONE-01', '2000121', 'پەراسوی گۆلک بە ئێسک', 'Veal Ribs (Bone-in)', 'أضلاع عجل بالعظم', 'beef', 'POOL-VEAL', true, 17000, 15500, 14500, 'images/products/veal-ribs.jpg'],
-            ['VEAL-RIBS-BONELESS-01', '2000122', 'پەراسوی گۆلک بێ ئێسک', 'Veal Ribs (Boneless)', 'أضلاع عجل بدون عظم', 'beef', 'POOL-VEAL', true, 21000, 19500, 18000, 'images/products/veal-ribs.jpg'],
-            ['STEAK-01', '2000123', 'ستەیک', 'Beef Steak', 'ستيك لحم', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'images/products/steak.jpg'],
-            ['LAMB-HABLI-01', '2000124', 'حەبلی بەرخ', 'Lamb Tenderloin (Habli)', 'فلتو غنم (حبلي)', 'lamb', 'POOL-LAMB', true, 28000, 26000, 24000, 'images/products/lamb-neck-boneless.jpg'],
-            ['VEAL-HABLI-01', '2000125', 'حەبلی گۆلک', 'Veal Tenderloin (Habli)', 'فلتو عجل (حبلي)', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'images/products/veal-boneless.jpg'],
+            ['LAMB-WHOLE-01', '2000101', 'بەرخ کامل', 'Whole Lamb', 'خروف كامل', 'lamb', 'POOL-LAMB', true, 18500, 17500, 16500, 'products/whole-lamb.jpg'],
+            ['LAMB-LEG-01', '2000004', 'ڕانی بەرخی', 'Lamb Leg', 'فخذ غنم', 'lamb', 'POOL-LAMB', true, 24000, 22000, 20500, 'products/lamb-leg-shank.jpg'],
+            ['LAMB-BACK-01', '2000102', 'پشتی بەرخی', 'Lamb Back Loin', 'ظهر غنم', 'lamb', 'POOL-LAMB', true, 24000, 22000, 20500, 'products/lamb-chops-ribs.jpg'],
+            ['LAMB-CHOP-01', '2000103', 'بەرزۆلە', 'Lamb Chops (Berzole)', 'ريش غنم (برزل)', 'lamb', 'POOL-LAMB', true, 25000, 23000, 21500, 'products/lamb-chops-ribs.jpg'],
+            ['LAMB-NECK-01', '2000104', 'ملی بەرخی', 'Lamb Neck', 'رقبة غنم', 'lamb', 'POOL-LAMB', true, 20000, 18500, 17000, 'products/lamb-neck-boneless.jpg'],
+            ['LAMB-SHANK-01', '2000105', 'قۆزی بەرخ', 'Lamb Shank (Qozi)', 'موزة غنم (قوزي)', 'lamb', 'POOL-LAMB', true, 23500, 21500, 20000, 'products/lamb-leg-shank.jpg'],
+            ['LAMB-OFFAL-01', '2000106', 'جەرگوناوی بەرخ', 'Lamb Liver & Pluck', 'معلاق غنم كامل', 'lamb', 'POOL-LAMB', true, 16000, 14500, 13000, 'products/liver-offal.jpg'],
+            ['LAMB-LIVER-01', '2000107', 'جەرگی بەرخی', 'Lamb Liver', 'كبدة غنم', 'lamb', 'POOL-LAMB', true, 20000, 18500, 17000, 'products/liver-offal.jpg'],
+            ['VEAL-LIVER-01', '2000108', 'جەرگی گۆلکی', 'Veal Liver', 'كبدة عجل', 'beef', 'POOL-VEAL', true, 18000, 16500, 15000, 'products/liver-offal.jpg'],
+            ['LAMB-SOFT-01', '2000109', 'نەرمکی بەرخ', 'Boneless Lamb', 'لحم غنم صافي بدون عظم', 'lamb', 'POOL-LAMB', true, 27000, 25000, 23500, 'products/lamb-neck-boneless.jpg'],
+            ['KEBAB-LAMB-01', '2000110', 'کەبابی بەرخ', 'Lamb Kebab', 'كباب غنم', 'kebab', 'POOL-LAMB', true, 22000, 20000, 18500, 'products/kebab.jpg'],
+            ['LAMB-RIBS-01', '2000005', 'پەراسوی بەرخ', 'Lamb Ribs', 'أضلاع غنم', 'lamb', 'POOL-LAMB', true, 21000, 19500, 18000, 'products/lamb-chops-ribs.jpg'],
+            ['LAMB-SERUPE-01', '2000111', 'سەروپێ بەرخ', 'Lamb Head & Trotters', 'باجة / كوارع غنم', 'lamb', 'POOL-LAMB', true, 15000, 13500, 12000, 'products/serupe.jpg'],
+            ['VEAL-SOFT-01', '2000112', 'نەرمکی گۆلک', 'Boneless Veal', 'لحم عجل صافي بدون عظم', 'beef', 'POOL-VEAL', true, 22000, 20000, 18500, 'products/veal-boneless.jpg'],
+            ['VEAL-BACK-01', '2000113', 'پشتی گۆلکی', 'Veal Back Loin', 'ظهر عجل', 'beef', 'POOL-VEAL', true, 20500, 19000, 17500, 'products/veal-boneless.jpg'],
+            ['VEAL-LEG-01', '2000114', 'ڕانی گۆلکی', 'Veal Leg', 'فخذ عجل', 'beef', 'POOL-VEAL', true, 20000, 18500, 17000, 'products/veal-leg.jpg'],
+            ['VEAL-NECK-BONE-01', '2000115', 'ملی گۆلکی(بە ئێسک)', 'Veal Neck (Bone-in)', 'رقبة عجل بالعظم', 'beef', 'POOL-VEAL', true, 16500, 15000, 14000, 'products/veal-neck.jpg'],
+            ['VEAL-NECK-BONELESS-01', '2000116', 'ملی گۆلکی(بێ ئێسک)', 'Veal Neck (Boneless)', 'رقبة عجل بدون عظم', 'beef', 'POOL-VEAL', true, 19500, 18000, 16500, 'products/veal-neck.jpg'],
+            ['LAMB-SPLEEN-01', '2000117', 'سیپەلاک بەرخ', 'Lamb Spleen', 'طحال غنم', 'lamb', 'POOL-LAMB', true, 14000, 12500, 11000, 'products/liver-offal.jpg'],
+            ['VEAL-SPLEEN-01', '2000118', 'سیپەلاک گۆلک', 'Veal Spleen', 'طحال عجل', 'beef', 'POOL-VEAL', true, 13000, 11500, 10000, 'products/liver-offal.jpg'],
+            ['KEBAB-VEAL-01', '2000119', 'کەبابی گۆلک', 'Veal Kebab', 'كباب عجل', 'kebab', 'POOL-VEAL', true, 18500, 17000, 15500, 'products/kebab.jpg'],
+            ['VEAL-SERUPE-01', '2000120', 'سەروپێی گۆلک', 'Veal Head & Trotters', 'باجة / كوارع عجل', 'beef', 'POOL-VEAL', true, 14000, 12500, 11000, 'products/serupe.jpg'],
+            ['VEAL-RIBS-BONE-01', '2000121', 'پەراسوی گۆلک بە ئێسک', 'Veal Ribs (Bone-in)', 'أضلاع عجل بالعظم', 'beef', 'POOL-VEAL', true, 17000, 15500, 14500, 'products/veal-ribs.jpg'],
+            ['VEAL-RIBS-BONELESS-01', '2000122', 'پەراسوی گۆلک بێ ئێسک', 'Veal Ribs (Boneless)', 'أضلاع عجل بدون عظم', 'beef', 'POOL-VEAL', true, 21000, 19500, 18000, 'products/veal-ribs.jpg'],
+            ['STEAK-01', '2000123', 'ستەیک', 'Beef Steak', 'ستيك لحم', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'products/steak.jpg'],
+            ['LAMB-HABLI-01', '2000124', 'حەبلی بەرخ', 'Lamb Tenderloin (Habli)', 'فلتو غنم (حبلي)', 'lamb', 'POOL-LAMB', true, 28000, 26000, 24000, 'products/lamb-neck-boneless.jpg'],
+            ['VEAL-HABLI-01', '2000125', 'حەبلی گۆلک', 'Veal Tenderloin (Habli)', 'فلتو عجل (حبلي)', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'products/veal-boneless.jpg'],
         ];
 
         $keptSkus = [];

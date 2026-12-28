@@ -82,8 +82,20 @@ class Product extends Model
             return null;
         }
 
-        if (str_starts_with($this->image_path, 'images/') || str_starts_with($this->image_path, 'http')) {
+        if (str_starts_with($this->image_path, 'http')) {
+            return $this->image_path;
+        }
+
+        if (str_starts_with($this->image_path, 'images/')) {
             return asset($this->image_path);
+        }
+
+        if (is_file(public_path('storage/'.$this->image_path))) {
+            return asset('storage/'.$this->image_path);
+        }
+
+        if (str_starts_with($this->image_path, 'products/') && is_file(public_path('images/'.$this->image_path))) {
+            return asset('images/'.$this->image_path);
         }
 
         return asset('storage/'.$this->image_path);

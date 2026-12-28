@@ -273,8 +273,17 @@ class Phase4RetailPosTest extends TestCase
             $product = Product::query()->where('name_ckb', $nameCkb)->first();
             $this->assertNotNull($product, "Missing seeded product: {$nameCkb}");
             $this->assertNotEmpty($product->image_path, "Missing image_path for {$nameCkb}");
-            $this->assertFileExists(public_path($product->image_path));
+            $this->assertFileExists(public_path('images/'.$product->image_path));
             $this->assertNotNull($product->image_url);
+        }
+
+        // Every lamb ("بەرخ") product shares POOL-LAMB so bulk lamb stock populates all lamb cuts/offal
+        $lambPool = \App\Models\MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $lambItems = Product::query()->where('name_ckb', 'like', '%بەرخ%')->get();
+        $this->assertGreaterThanOrEqual(12, $lambItems->count());
+        foreach ($lambItems as $lambItem) {
+            $this->assertSame($lambPool->id, $lambItem->meat_stock_pool_id, "{$lambItem->name_ckb} must link to POOL-LAMB");
+            $this->assertSame(\App\Enums\InventoryMode::SharedPool, $lambItem->inventory_mode);
         }
 
         // Verify checkout auto-print event & redesigned receipt font + phone numbers

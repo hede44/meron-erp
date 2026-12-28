@@ -80,8 +80,10 @@ if [ "${DB_CONNECTION}" = "sqlite" ]; then
     touch "${DB_DATABASE}"
 fi
 
-# Public storage symlink (best-effort)
+# Public storage symlink & copy seeded product images to public storage disk
 php artisan storage:link --force || true
+mkdir -p storage/app/public/products
+cp -f public/images/products/*.jpg storage/app/public/products/ 2>/dev/null || true
 
 # Run schema migrations (idempotent)
 php artisan migrate --force

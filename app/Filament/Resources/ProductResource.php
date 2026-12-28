@@ -77,7 +77,7 @@ class ProductResource extends Resource
                     Select::make('default_selling_unit_id')->label('یەکەی فرۆشتن')->relationship('defaultSellingUnit', 'name_ckb')->preload(),
                     TextInput::make('min_selling_price')->label('کەمترین نرخی ڕێگەپێدراو')->numeric()->integer()->default(0)->suffix('IQD'),
                     TextInput::make('min_stock_level')->label('کەمترین ئاستی کۆگا')->numeric()->default(0),
-                    FileUpload::make('image_path')->label('وێنە')->image()->directory('products'),
+                    FileUpload::make('image_path')->label('وێنە')->image()->disk('public')->directory('products'),
                     Toggle::make('track_inventory')->label('چاودێری کۆگا')->default(true),
                     Toggle::make('track_expiry')->label('بەرواری بەسەرچوون')->default(true),
                     Toggle::make('track_batches')->label('چاودێری بەشەکان')->default(true),

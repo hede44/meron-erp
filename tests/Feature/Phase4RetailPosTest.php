@@ -264,10 +264,10 @@ class Phase4RetailPosTest extends TestCase
             'کەبابی بەرخ', 'پەراسوی بەرخ', 'سەروپێ بەرخ', 'نەرمکی گۆلک', 'پشتی گۆلکی',
             'ڕانی گۆلکی', 'ملی گۆلکی(بە ئێسک)', 'ملی گۆلکی(بێ ئێسک)', 'سیپەلاک بەرخ',
             'سیپەلاک گۆلک', 'کەبابی گۆلک', 'سەروپێی گۆلک', 'پەراسوی گۆلک بە ئێسک',
-            'پەراسوی گۆلک بێ ئێسک', 'ستەیک', 'حەبلی بەرخ', 'حەبلی گۆلک',
+            'پەراسوی گۆلک بێ ئێسک', 'ستەیک', 'حەبلی بەرخ', 'حەبلی گۆلک', 'دونگی بەرخ',
         ];
 
-        $this->assertSame(27, Product::query()->count());
+        $this->assertSame(28, Product::query()->count());
 
         foreach ($expectedItems as $nameCkb) {
             $product = Product::query()->where('name_ckb', $nameCkb)->first();
@@ -325,7 +325,7 @@ class Phase4RetailPosTest extends TestCase
 
         $this->assertSame(0, Sale::query()->count());
         $this->assertSame(0, \App\Models\Purchase::query()->count());
-        $this->assertSame(27, Product::query()->count());
+        $this->assertSame(28, Product::query()->count());
         $this->assertSame(19500, $lamb->fresh()->retail_price);
         $this->assertSame('0.000', $lamb->fresh()->getCurrentStock($branch->id));
     }

@@ -134,6 +134,7 @@ class CatalogSeeder extends Seeder
             ['STEAK-01', '2000123', 'ستەیک', 'Beef Steak', 'ستيك لحم', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'products/steak.jpg'],
             ['LAMB-HABLI-01', '2000124', 'حەبلی بەرخ', 'Lamb Tenderloin (Habli)', 'فلتو غنم (حبلي)', 'lamb', 'POOL-LAMB', true, 28000, 26000, 24000, 'products/lamb-neck-boneless.jpg'],
             ['VEAL-HABLI-01', '2000125', 'حەبلی گۆلک', 'Veal Tenderloin (Habli)', 'فلتو عجل (حبلي)', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'products/veal-boneless.jpg'],
+            ['LAMB-FAT-01', '2000126', 'دونگی بەرخ', 'Lamb Tail Fat', 'لية غنم', 'lamb', 'POOL-LAMB', true, 12000, 10500, 9000, 'products/lamb-tail-fat.jpg'],
         ];
 
         $keptSkus = [];
@@ -178,9 +179,9 @@ class CatalogSeeder extends Seeder
             );
         }
 
-        // Remove or deactivate any legacy sample products outside the 27 requested items
+        // Remove or deactivate ONLY the 6 legacy demo products (never delete user-created products)
         Product::query()
-            ->whereNotIn('sku', $keptSkus)
+            ->whereIn('sku', ['BEEF-FRESH-01', 'LAMB-FRESH-01', 'LAMB-SHLD-01', 'VEAL-FRESH-01', 'CHKN-FRESH-01', 'FRZ-BRG-01'])
             ->get()
             ->each(static function (Product $extra): void {
                 $hasReferences = DB::table('sale_items')->where('product_id', $extra->id)->exists()

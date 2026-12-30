@@ -608,4 +608,40 @@ class Phase11OperationsTest extends TestCase
         $this->assertSame('15.000', app(StockService::class)->currentStock($branch->id, $lambLiver->id));
         $this->assertSame('15.000', app(StockService::class)->currentStock($branch->id, $lambWhole->id));
     }
+
+    public function test_reset_transactions_command_resets_all_buying_and_selling_receipts_to_zero(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $lamb = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
+
+        app(MeatPurchaseService::class)->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $lambPool->id,
+            'product_id' => $lamb->id,
+            'usable_weight_kg' => '25.000',
+            'total_price_iqd' => 350000,
+            'paid_amount_iqd' => 350000,
+            'financial_account_id' => $mainCash->id,
+        ]);
+
+        app(RetailPosService::class)->checkout([
+            'branch_id' => $branch->id,
+            'items' => [['product_id' => $lamb->id, 'quantity' => '2.000']],
+        ]);
+
+        $this->assertGreaterThan(0, Purchase::query()->count());
+        $this->assertGreaterThan(0, Sale::query()->count());
+
+        $this->artisan('erp:reset-transactions', ['--force' => true])
+            ->assertExitCode(0);
+
+        $this->assertSame(0, Purchase::query()->count());
+        $this->assertSame(0, Sale::query()->count());
+        $this->assertSame('0.000', app(StockService::class)->currentStock($branch->id, $lamb->id));
+        $this->assertSame(0, (int) \Illuminate\Support\Facades\DB::table('invoice_sequences')->max('current_number'));
+        $this->assertGreaterThan(0, Product::query()->count());
+    }
 }

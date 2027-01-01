@@ -835,5 +835,15 @@ class Phase11OperationsTest extends TestCase
         $afterReseed = $lambBone->fresh();
         $this->assertSame('ئێسکی بەرخی تایبەت', $afterReseed->name_ckb);
         $this->assertSame(9500, $afterReseed->retail_price);
+
+        // Product updates log primary_barcode changes to activity_log for auditability
+        $lambBone->update(['primary_barcode' => '888999111']);
+        $logRow = \Illuminate\Support\Facades\DB::table('activity_log')
+            ->where('subject_type', Product::class)
+            ->where('subject_id', $lambBone->id)
+            ->latest('id')
+            ->first();
+        $decoded = json_decode((string) ($logRow->attribute_changes ?? $logRow->properties ?? '[]'), true);
+        $this->assertSame('888999111', $decoded['attributes']['primary_barcode'] ?? null);
     }
 }

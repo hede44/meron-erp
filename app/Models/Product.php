@@ -259,7 +259,19 @@ class Product extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name_ckb', 'name_en', 'retail_price', 'wholesale_price', 'min_selling_price', 'is_active'])
+            ->logOnly([
+                'name_ckb',
+                'name_en',
+                'primary_barcode',
+                'category_id',
+                'meat_stock_pool_id',
+                'inventory_mode',
+                'default_selling_unit_id',
+                'retail_price',
+                'wholesale_price',
+                'min_selling_price',
+                'is_active',
+            ])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }

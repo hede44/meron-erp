@@ -10,10 +10,12 @@ use App\Domain\Sales\InvoiceSequenceService;
 use App\Enums\BatchSourceType;
 use App\Enums\DocumentStatus;
 use App\Enums\InvoiceSequenceType;
+use App\Enums\InventoryMode;
 use App\Enums\PaymentStatus;
 use App\Enums\PurchaseCategory;
 use App\Enums\PurchaseMode;
 use App\Enums\StockMovementType;
+use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialTransaction;
 use App\Models\MeatStockPool;
@@ -55,24 +57,9 @@ class MeatPurchaseService
             ? $payload['purchase_category']
             : PurchaseCategory::from((string) ($payload['purchase_category'] ?? PurchaseCategory::Butcher->value));
 
-        $product = null;
-        if (! empty($payload['product_id'])) {
-            $product = Product::query()->with('baseUnit', 'meatStockPool')->findOrFail($payload['product_id']);
-        } elseif (! empty($payload['meat_stock_pool_id'])) {
-            $pool = MeatStockPool::query()->findOrFail($payload['meat_stock_pool_id']);
-            $product = Product::query()->with('baseUnit', 'meatStockPool')
-                ->where('meat_stock_pool_id', $pool->id)
-                ->orderBy('id')
-                ->first();
-        }
-
-        if (! $product) {
-            throw new \InvalidArgumentException('A valid meat product or meat stock pool must be selected.');
-        }
-
-        $poolId = $product->usesSharedPool()
-            ? ($product->meat_stock_pool_id ?: (! empty($payload['meat_stock_pool_id']) ? (int) $payload['meat_stock_pool_id'] : null))
-            : (! empty($payload['product_id']) ? null : (! empty($payload['meat_stock_pool_id']) ? (int) $payload['meat_stock_pool_id'] : null));
+        $targets = $this->resolvePurchaseTargets($payload);
+        $product = $targets[0]['product'];
+        $poolId = count($targets) === 1 ? $targets[0]['pool_id'] : null;
 
         $liveWeight = ! empty($payload['live_weight_kg']) ? number_format((float) $payload['live_weight_kg'], 3, '.', '') : null;
         $carcassWeight = ! empty($payload['carcass_weight_kg']) ? number_format((float) $payload['carcass_weight_kg'], 3, '.', '') : null;
@@ -142,7 +129,7 @@ class MeatPurchaseService
         return DB::transaction(function () use (
             $payload,
             $category,
-            $product,
+            $targets,
             $poolId,
             $liveWeight,
             $carcassWeight,
@@ -247,39 +234,73 @@ class MeatPurchaseService
                 'idempotency_key' => $payload['idempotency_key'] ?? null,
             ]);
 
-            $purchase->items()->create([
-                'product_id' => $product->id,
-                'product_name_snapshot' => $product->name_ckb,
-                'unit_id' => $product->base_unit_id,
-                'quantity' => $referenceWeight,
-                'conversion_factor' => '1.0000',
-                'base_quantity' => $referenceWeight,
-                'unit_cost' => $costPerKg,
-                'base_unit_cost' => $costPerKg,
-                'discount_amount' => 0,
-                'line_total' => $purchaseBaseIqd,
-                'batch_number' => $invoiceNumber,
-                'expiry_date' => $payload['expiry_date'] ?? null,
-            ]);
+            $targetCount = count($targets);
+            $remainingWeight = $referenceWeight;
+            $remainingSaleable = $saleableWeight ?? '0.000';
+            $remainingBaseIqd = $purchaseBaseIqd;
+            $remainingCapCost = $totalCapitalizedInventoryCost;
 
-            if ($isYieldProcessed && $saleableWeight !== null && bccomp($saleableWeight, '0', 3) > 0) {
-                $this->stockService->receiveStock(
-                    branchId: $branchId,
-                    product: $product,
-                    baseQuantity: $saleableWeight,
-                    baseUnitCost: $costPerKg,
-                    movementType: StockMovementType::Purchase,
-                    sourceType: BatchSourceType::Purchase,
-                    sourceId: $purchase->id,
-                    batchNumber: $invoiceNumber,
-                    receivedDate: $purchaseDate,
-                    expiryDate: $payload['expiry_date'] ?? null,
-                    referenceType: Purchase::class,
-                    referenceId: $purchase->id,
-                    notes: "{$category->value} meat purchase {$invoiceNumber}" . ($sellerDisplay ? " ({$sellerDisplay})" : ''),
-                    userId: $userId,
-                    poolIdOverride: $poolId,
-                );
+            foreach ($targets as $idx => $target) {
+                $targetProduct = $target['product'];
+                $targetPoolId = $target['pool_id'];
+                $isLast = ($idx === $targetCount - 1);
+
+                $sliceWeight = $isLast
+                    ? $remainingWeight
+                    : bcdiv($referenceWeight, (string) $targetCount, 3);
+                $sliceSaleable = ($saleableWeight !== null && bccomp($saleableWeight, '0', 3) > 0)
+                    ? ($isLast ? $remainingSaleable : bcdiv($saleableWeight, (string) $targetCount, 3))
+                    : '0.000';
+                $sliceLineIqd = $isLast
+                    ? $remainingBaseIqd
+                    : intdiv($purchaseBaseIqd, $targetCount);
+                $sliceCapCost = $isLast
+                    ? $remainingCapCost
+                    : intdiv($totalCapitalizedInventoryCost, $targetCount);
+
+                $remainingWeight = bcsub($remainingWeight, $sliceWeight, 3);
+                $remainingSaleable = bcsub($remainingSaleable, $sliceSaleable, 3);
+                $remainingBaseIqd -= $sliceLineIqd;
+                $remainingCapCost -= $sliceCapCost;
+
+                $sliceUnitCost = bccomp($sliceWeight, '0', 3) > 0
+                    ? bcdiv((string) $sliceCapCost, $sliceWeight, 4)
+                    : $costPerKg;
+
+                $purchase->items()->create([
+                    'product_id' => $targetProduct->id,
+                    'product_name_snapshot' => $targetProduct->name_ckb,
+                    'unit_id' => $targetProduct->base_unit_id,
+                    'quantity' => $sliceWeight,
+                    'conversion_factor' => '1.0000',
+                    'base_quantity' => $sliceWeight,
+                    'unit_cost' => $sliceUnitCost,
+                    'base_unit_cost' => $sliceUnitCost,
+                    'discount_amount' => 0,
+                    'line_total' => $sliceLineIqd,
+                    'batch_number' => $invoiceNumber,
+                    'expiry_date' => $payload['expiry_date'] ?? null,
+                ]);
+
+                if ($isYieldProcessed && bccomp($sliceSaleable, '0', 3) > 0) {
+                    $this->stockService->receiveStock(
+                        branchId: $branchId,
+                        product: $targetProduct,
+                        baseQuantity: $sliceSaleable,
+                        baseUnitCost: $sliceUnitCost,
+                        movementType: StockMovementType::Purchase,
+                        sourceType: BatchSourceType::Purchase,
+                        sourceId: $purchase->id,
+                        batchNumber: $invoiceNumber,
+                        receivedDate: $purchaseDate,
+                        expiryDate: $payload['expiry_date'] ?? null,
+                        referenceType: Purchase::class,
+                        referenceId: $purchase->id,
+                        notes: "{$category->value} meat purchase {$invoiceNumber}".($sellerDisplay ? " ({$sellerDisplay})" : ''),
+                        userId: $userId,
+                        poolIdOverride: $targetPoolId,
+                    );
+                }
             }
 
             // Double-entry Journal: Capitalized acquisition expenses debit Inventory Asset (1200), NEVER 6000 Operating Expenses.
@@ -436,5 +457,111 @@ class MeatPurchaseService
 
             return $purchase->load('items', 'supplier', 'meatStockPool', 'journalEntry.lines');
         });
+    }
+
+    /**
+     * Resolve stock-receiving targets for a specific product, an entire category, or a meat stock pool.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<int, array{product: Product, pool_id: int|null}>
+     */
+    private function resolvePurchaseTargets(array $payload): array
+    {
+        if (! empty($payload['product_id'])) {
+            $product = Product::query()->with('baseUnit', 'meatStockPool')->findOrFail($payload['product_id']);
+            $poolId = $product->usesSharedPool()
+                ? ($product->meat_stock_pool_id ?: (! empty($payload['meat_stock_pool_id']) ? (int) $payload['meat_stock_pool_id'] : null))
+                : null;
+
+            return [['product' => $product, 'pool_id' => $poolId]];
+        }
+
+        if (! empty($payload['category_id'])) {
+            $category = Category::query()->findOrFail($payload['category_id']);
+            $categoryProducts = Product::query()
+                ->with('baseUnit', 'meatStockPool')
+                ->where('category_id', $category->id)
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->get();
+
+            if ($categoryProducts->isEmpty()) {
+                if (! empty($payload['meat_stock_pool_id'])) {
+                    return $this->resolvePoolTargets((int) $payload['meat_stock_pool_id']);
+                }
+
+                throw new \InvalidArgumentException("No active products found in category [{$category->name_ckb}].");
+            }
+
+            $pooled = $categoryProducts->filter(static fn (Product $item): bool => $item->usesSharedPool());
+            $unpooled = $categoryProducts->filter(static fn (Product $item): bool => ! $item->usesSharedPool());
+
+            // If a category has multiple unpooled products and no shared pool yet, group them under one category pool
+            if ($pooled->isEmpty() && $unpooled->count() > 1) {
+                $firstProduct = $unpooled->first();
+                $categoryPool = MeatStockPool::query()->firstOrCreate(
+                    ['code' => "POOL-CAT-{$category->id}"],
+                    [
+                        'name_ckb' => $category->name_ckb,
+                        'name_en' => $category->name_en ?: $category->name_ckb,
+                        'name_ar' => $category->name_ar ?: $category->name_ckb,
+                        'unit_id' => $firstProduct->base_unit_id,
+                        'min_stock_level' => 10,
+                        'is_active' => true,
+                    ],
+                );
+
+                Product::query()
+                    ->whereIn('id', $unpooled->pluck('id'))
+                    ->update([
+                        'meat_stock_pool_id' => $categoryPool->id,
+                        'inventory_mode' => InventoryMode::SharedPool->value,
+                    ]);
+
+                return [['product' => $firstProduct->fresh(['baseUnit', 'meatStockPool']), 'pool_id' => $categoryPool->id]];
+            }
+
+            $targets = [];
+            foreach ($pooled->unique('meat_stock_pool_id') as $poolRepresentative) {
+                $targets[] = [
+                    'product' => $poolRepresentative,
+                    'pool_id' => (int) $poolRepresentative->meat_stock_pool_id,
+                ];
+            }
+
+            foreach ($unpooled as $individualProduct) {
+                $targets[] = [
+                    'product' => $individualProduct,
+                    'pool_id' => null,
+                ];
+            }
+
+            return $targets;
+        }
+
+        if (! empty($payload['meat_stock_pool_id'])) {
+            return $this->resolvePoolTargets((int) $payload['meat_stock_pool_id']);
+        }
+
+        throw new \InvalidArgumentException('A valid meat product, category, or meat stock pool must be selected.');
+    }
+
+    /**
+     * @return array<int, array{product: Product, pool_id: int}>
+     */
+    private function resolvePoolTargets(int $poolId): array
+    {
+        $pool = MeatStockPool::query()->findOrFail($poolId);
+        $product = Product::query()
+            ->with('baseUnit', 'meatStockPool')
+            ->where('meat_stock_pool_id', $pool->id)
+            ->orderBy('id')
+            ->first();
+
+        if (! $product) {
+            throw new \InvalidArgumentException('A valid meat product or meat stock pool must be selected.');
+        }
+
+        return [['product' => $product, 'pool_id' => $pool->id]];
     }
 }

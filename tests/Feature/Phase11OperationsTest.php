@@ -951,4 +951,85 @@ class Phase11OperationsTest extends TestCase
         $this->assertSame($lambBone->id, $marketPurchase->items->first()?->product_id);
         $this->assertSame('20.000', app(StockService::class)->currentStock($branch->id, $lambBone->id));
     }
+
+    public function test_buying_by_category_updates_all_products_in_that_category(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $kg = Unit::query()->where('code', 'kg')->firstOrFail();
+
+        $owner = User::factory()->create(['branch_id' => $branch->id, 'is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        // 1. Custom category with multiple products without prior shared pool -> auto-pools and updates every product in category
+        $customCat = Category::query()->create([
+            'name_ckb' => 'گۆشتی مەڕی تایبەت',
+            'name_en' => 'Special Mutton',
+            'slug' => 'special-mutton',
+            'is_active' => true,
+        ]);
+
+        $cutA = Product::query()->create([
+            'sku' => 'MUT-CUT-A',
+            'name_ckb' => 'ڕانی مەڕ',
+            'name_en' => 'Mutton Leg',
+            'category_id' => $customCat->id,
+            'inventory_mode' => InventoryMode::Individual->value,
+            'product_type' => ProductType::WeightBased->value,
+            'base_unit_id' => $kg->id,
+            'default_purchase_unit_id' => $kg->id,
+            'default_selling_unit_id' => $kg->id,
+            'retail_price' => 20000,
+            'wholesale_price' => 18500,
+        ]);
+
+        $cutB = Product::query()->create([
+            'sku' => 'MUT-CUT-B',
+            'name_ckb' => 'پەراسوی مەڕ',
+            'name_en' => 'Mutton Ribs',
+            'category_id' => $customCat->id,
+            'inventory_mode' => InventoryMode::Individual->value,
+            'product_type' => ProductType::WeightBased->value,
+            'base_unit_id' => $kg->id,
+            'default_purchase_unit_id' => $kg->id,
+            'default_selling_unit_id' => $kg->id,
+            'retail_price' => 19000,
+            'wholesale_price' => 17500,
+        ]);
+
+        Livewire::test(MeatPurchasePage::class)
+            ->call('switchMode', PurchaseCategory::Butcher->value)
+            ->set('data.category_id', $customCat->id)
+            ->set('data.product_id', null)
+            ->set('data.usable_weight_kg', '30.000')
+            ->set('data.total_price', 420000)
+            ->set('data.payment_mode', 'paid_all')
+            ->set('data.financial_account_id', $mainCash->id)
+            ->call('confirmPurchase')
+            ->assertHasNoFormErrors();
+
+        $stockService = app(StockService::class);
+        $this->assertSame('30.000', $stockService->currentStock($branch->id, $cutA->id));
+        $this->assertSame('30.000', $stockService->currentStock($branch->id, $cutB->id));
+
+        // 2. Mixed-pool category (سەروپێ spans POOL-LAMB & POOL-VEAL) -> updates both سەروپێ بەرخ and سەروپێی گۆلک accurately
+        $serupeCategory = Category::query()->where('slug', 'serupe')->firstOrFail();
+        $lambSerupe = Product::query()->where('sku', 'LAMB-SERUPE-01')->firstOrFail();
+        $vealSerupe = Product::query()->where('sku', 'VEAL-SERUPE-01')->firstOrFail();
+
+        Livewire::test(MeatPurchasePage::class)
+            ->call('switchMode', PurchaseCategory::Butcher->value)
+            ->set('data.category_id', $serupeCategory->id)
+            ->set('data.product_id', null)
+            ->set('data.usable_weight_kg', '10')
+            ->set('data.total_price', 100000)
+            ->set('data.payment_mode', 'paid_all')
+            ->set('data.financial_account_id', $mainCash->id)
+            ->call('confirmPurchase')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('5.000', $stockService->currentStock($branch->id, $lambSerupe->id));
+        $this->assertSame('5.000', $stockService->currentStock($branch->id, $vealSerupe->id));
+    }
 }

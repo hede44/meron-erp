@@ -126,7 +126,7 @@ class MeatPurchasePage extends Page implements HasForms
                                 ->get()
                                 ->pluck(LocaleHelper::current() === 'en' ? 'name_en' : 'name_ckb', 'id'))
                             ->searchable()
-                            ->required(fn (Get $get): bool => empty($get('product_id')))
+                            ->required(fn (Get $get): bool => empty($get('product_id')) && empty($get('category_id')))
                             ->live()
                             ->afterStateUpdated(function ($state, callable $get, callable $set): void {
                                 $selectedProductId = $get('product_id');
@@ -165,12 +165,8 @@ class MeatPurchasePage extends Page implements HasForms
                             ->searchable()
                             ->live()
                             ->afterStateUpdated(function ($state, callable $get, callable $set): void {
-                                if ($state) {
-                                    $poolId = Product::defaultPoolIdForCategory((int) $state);
-                                    if ($poolId) {
-                                        $set('meat_stock_pool_id', $poolId);
-                                    }
-                                }
+                                $poolId = $state ? Product::defaultPoolIdForCategory((int) $state) : null;
+                                $set('meat_stock_pool_id', $poolId);
 
                                 $selectedProductId = $get('product_id');
                                 if ($selectedProductId && $state) {
@@ -471,6 +467,7 @@ class MeatPurchasePage extends Page implements HasForms
                 'branch_id' => $branchId,
                 'purchase_category' => $category,
                 'meat_stock_pool_id' => $state['meat_stock_pool_id'] ?? null,
+                'category_id' => $state['category_id'] ?? null,
                 'product_id' => $state['product_id'] ?? null,
                 'seller_name' => $state['seller_name'] ?? null,
                 'seller_phone' => $state['seller_phone'] ?? null,

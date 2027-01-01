@@ -246,6 +246,7 @@ return [
         'meat_stock_pool' => 'Meat Stock Pool',
         'product' => 'Product',
         'general_pool_option' => 'General (Entire Meat Category)',
+        'all_categories_option' => 'All Categories',
         'status' => 'Status',
         'quantity' => 'Quantity',
         'total_weight_kg' => 'Total Weight (kg)',

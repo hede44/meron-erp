@@ -246,6 +246,7 @@ return [
         'meat_stock_pool' => 'جۆری گۆشت',
         'product' => 'بەرهەم',
         'general_pool_option' => 'گشتی (هەموو بەشەکانی ئەم جۆرە گۆشتە)',
+        'all_categories_option' => 'هەموو پۆلەکان',
         'status' => 'دۆخ',
         'quantity' => 'بڕ',
         'total_weight_kg' => 'کێشی گشتی (کگم)',

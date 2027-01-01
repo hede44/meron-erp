@@ -902,4 +902,53 @@ class Phase11OperationsTest extends TestCase
             ->assertSet('cart.0.is_weight', false)
             ->assertSet('cart.0.is_piece_converted', false);
     }
+
+    public function test_meat_purchase_page_supports_category_and_product_selection_in_market_and_butcher(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $serupeCategory = Category::query()->where('slug', 'serupe')->firstOrFail();
+        $lambSerupe = Product::query()->where('sku', 'LAMB-SERUPE-01')->firstOrFail();
+        $lambBone = Product::query()->where('sku', 'LAMB-BONE-01')->firstOrFail();
+        $lambCategory = Category::query()->where('slug', 'lamb')->firstOrFail();
+
+        $owner = User::factory()->create(['branch_id' => $branch->id, 'is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        // Select سەروپێ category + سەروپێ بەرخ (pieces) in Butcher mode
+        Livewire::test(MeatPurchasePage::class)
+            ->call('switchMode', PurchaseCategory::Butcher->value)
+            ->set('data.category_id', $serupeCategory->id)
+            ->set('data.product_id', $lambSerupe->id)
+            ->set('data.seller_name', 'قەسابی هەولێر')
+            ->set('data.usable_weight_kg', '8')
+            ->set('data.total_price', 80000)
+            ->set('data.payment_mode', 'paid_all')
+            ->set('data.financial_account_id', $mainCash->id)
+            ->call('confirmPurchase')
+            ->assertHasNoFormErrors();
+
+        $butcherPurchase = Purchase::query()->with('items')->latest('id')->firstOrFail();
+        $this->assertSame($lambSerupe->id, $butcherPurchase->items->first()?->product_id);
+        $this->assertSame('8.000', $butcherPurchase->usable_weight_kg);
+
+        // Select Lamb category + Lamb Bone in Market mode (with usable weight checked)
+        Livewire::test(MeatPurchasePage::class)
+            ->call('switchMode', PurchaseCategory::Market->value)
+            ->set('data.category_id', $lambCategory->id)
+            ->set('data.product_id', $lambBone->id)
+            ->set('data.has_usable_weight', true)
+            ->set('data.usable_weight_kg', '12.000')
+            ->set('data.total_price', 60000)
+            ->set('data.payment_mode', 'paid_all')
+            ->set('data.financial_account_id', $mainCash->id)
+            ->call('confirmPurchase')
+            ->assertHasNoFormErrors();
+
+        $marketPurchase = Purchase::query()->with('items')->latest('id')->firstOrFail();
+        $this->assertSame(PurchaseCategory::Market, $marketPurchase->purchase_category);
+        $this->assertSame($lambBone->id, $marketPurchase->items->first()?->product_id);
+        $this->assertSame('20.000', app(StockService::class)->currentStock($branch->id, $lambBone->id));
+    }
 }

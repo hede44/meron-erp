@@ -246,6 +246,7 @@ return [
         'meat_stock_pool' => 'مخزون نوع اللحم',
         'product' => 'المنتج',
         'general_pool_option' => 'عام (كامل نوع اللحم)',
+        'all_categories_option' => 'كل الأقسام',
         'status' => 'الحالة',
         'quantity' => 'الكمية',
         'total_weight_kg' => 'الوزن الإجمالي (كغم)',

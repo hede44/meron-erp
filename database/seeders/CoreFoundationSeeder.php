@@ -137,7 +137,7 @@ class CoreFoundationSeeder extends Seeder
         );
 
         $settings = app(SettingService::class);
-        $settings->setMany([
+        foreach ([
             'business_name_ckb' => 'گۆشتفرۆشی مێرۆن — MERON',
             'business_name_en' => 'MERON Meat Market ERP',
             'business_name_ar' => 'ملحمة ميرون — MERON',
@@ -147,13 +147,21 @@ class CoreFoundationSeeder extends Seeder
             'numeral_system' => 'western',
             'primary_color' => '#A31621',
             'receipt_footer' => 'سوپاس بۆ سەردانتان — Thank you for shopping with MERON',
-        ], 'business');
+        ] as $key => $value) {
+            if (\App\Models\Setting::query()->where('group', 'business')->where('key', $key)->doesntExist()) {
+                $settings->set($key, $value, 'business');
+            }
+        }
 
-        $settings->setMany([
+        foreach ([
             'cashier_max_discount_percent' => 5,
             'cashier_max_discount_iqd' => 10000,
             'cashier_edit_window_hours' => 24,
-        ], 'pos');
+        ] as $key => $value) {
+            if (\App\Models\Setting::query()->where('group', 'pos')->where('key', $key)->doesntExist()) {
+                $settings->set($key, $value, 'pos');
+            }
+        }
 
         $admin = User::query()->firstOrCreate(
             ['email' => 'admin@meron.com'],

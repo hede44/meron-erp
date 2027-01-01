@@ -804,4 +804,36 @@ class Phase11OperationsTest extends TestCase
                 ->value('to_base_factor')
         );
     }
+
+    public function test_seeding_preserves_custom_product_names_and_lamb_bone_uses_000132(): void
+    {
+        $lambBone = Product::query()->where('sku', 'LAMB-BONE-01')->firstOrFail();
+        $this->assertSame('ئێسکی بەرخ', $lambBone->name_ckb);
+        $this->assertSame('000132', $lambBone->primary_barcode);
+
+        // Scanning either literal 000132 or scale EAN-13 with PLU 00132 resolves to Lamb Bone
+        $parser = app(\App\Domain\Inventory\WeightBarcodeParser::class);
+        $directMatch = $parser->parse('000132');
+        $this->assertNotNull($directMatch);
+        $this->assertSame($lambBone->id, $directMatch['product']->id);
+
+        $eanFirst12 = '200013201250';
+        $checkDigit = \App\Domain\Inventory\WeightBarcodeParser::calculateEan13CheckDigit($eanFirst12);
+        $scaleMatch = $parser->parse($eanFirst12.$checkDigit);
+        $this->assertNotNull($scaleMatch);
+        $this->assertSame($lambBone->id, $scaleMatch['product']->id);
+        $this->assertSame('1.250', $scaleMatch['quantity']);
+
+        // User renames a seeded product and updates its price, then deploy runs db:seed
+        $lambBone->update([
+            'name_ckb' => 'ئێسکی بەرخی تایبەت',
+            'retail_price' => 9500,
+        ]);
+
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $afterReseed = $lambBone->fresh();
+        $this->assertSame('ئێسکی بەرخی تایبەت', $afterReseed->name_ckb);
+        $this->assertSame(9500, $afterReseed->retail_price);
+    }
 }

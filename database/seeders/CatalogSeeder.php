@@ -61,7 +61,7 @@ class CatalogSeeder extends Seeder
 
         $catMap = [];
         foreach ($categories as [$slug, $ckb, $en, $ar, $order]) {
-            $catMap[$slug] = Category::query()->updateOrCreate(
+            $catMap[$slug] = Category::query()->firstOrCreate(
                 ['slug' => $slug],
                 [
                     'name_ckb' => $ckb,
@@ -141,8 +141,9 @@ class CatalogSeeder extends Seeder
             ['VEAL-BACK-BONELESS-01', '2000129', 'پشتی گۆلک بێ ئێسک', 'Veal Back Loin (Boneless)', 'ظهر عجل بدون عظم', 'beef', 'POOL-VEAL', true, 22500, 21000, 19500, 'products/veal-boneless.jpg'],
             ['VEAL-OFFAL-01', '2000130', 'جەرگوناوی گۆلک', 'Veal Liver & Pluck', 'معلاق عجل كامل', 'beef', 'POOL-VEAL', true, 15000, 13500, 12000, 'products/liver-offal.jpg'],
             ['LAMB-BLACK-OFFAL-01', '2000131', 'فاتەرەشەی بەرخ', 'Lamb Black Offal', 'كرش وطحال غنم', 'lamb', 'POOL-LAMB', true, 14000, 12500, 11000, 'products/liver-offal.jpg'],
-            ['LAMB-TESTICLES-01', '2000132', 'گونی بەرخ', 'Lamb Testicles', 'خصي غنم', 'lamb', 'POOL-LAMB', true, 18000, 16500, 15000, 'products/lamb-testicles.jpg'],
+            ['LAMB-TESTICLES-01', '2000134', 'گونی بەرخ', 'Lamb Testicles', 'خصي غنم', 'lamb', 'POOL-LAMB', true, 18000, 16500, 15000, 'products/lamb-testicles.jpg'],
             ['VEAL-SHANK-01', '2000133', 'لولەقی گۆلک', 'Veal Marrow Shank', 'موزة عجل بالعظم / نخاع', 'beef', 'POOL-VEAL', true, 16500, 15000, 13500, 'products/veal-shank-marrow.jpg'],
+            ['LAMB-BONE-01', '000132', 'ئێسکی بەرخ', 'Lamb Bone', 'عظم غنم', 'lamb', 'POOL-LAMB', true, 8000, 7000, 6000, 'products/lamb-bone.jpg'],
         ];
 
         $keptSkus = [];
@@ -153,7 +154,8 @@ class CatalogSeeder extends Seeder
             $keptSkus[] = $sku;
             $sellsByPiece = in_array($sku, $piecePerHalfKgSkus, true);
 
-            $product = Product::query()->withTrashed()->updateOrCreate(
+            // Preserve user edits to product names, prices, barcodes, and units across redeploys
+            $product = Product::query()->withTrashed()->firstOrCreate(
                 ['sku' => $sku],
                 [
                     'primary_barcode' => $barcode,
@@ -192,8 +194,11 @@ class CatalogSeeder extends Seeder
                 );
             }
 
-            $plu = substr($barcode, 2, 5);
-            ProductBarcode::query()->updateOrCreate(
+            $plu = strlen($barcode) >= 6 && str_starts_with($barcode, '20')
+                ? substr($barcode, 2, 5)
+                : str_pad(ltrim($barcode, '0') ?: '0', 5, '0', STR_PAD_LEFT);
+
+            ProductBarcode::query()->firstOrCreate(
                 ['barcode' => $barcode],
                 [
                     'product_id' => $product->id,
@@ -202,6 +207,18 @@ class CatalogSeeder extends Seeder
                     'scale_plu_code' => $plu,
                 ],
             );
+
+            if ($sku === 'LAMB-BONE-01') {
+                ProductBarcode::query()->firstOrCreate(
+                    ['barcode' => '2000132'],
+                    [
+                        'product_id' => $product->id,
+                        'unit_id' => $unitMap['kg']->id,
+                        'is_scale_code' => true,
+                        'scale_plu_code' => '00132',
+                    ],
+                );
+            }
         }
 
         // Remove or deactivate ONLY the 6 legacy demo products (never delete user-created products)

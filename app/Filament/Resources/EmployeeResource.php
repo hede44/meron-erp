@@ -7,10 +7,12 @@ use App\Enums\NumeralSystem;
 use App\Filament\Resources\EmployeeResource\Pages;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -70,7 +72,10 @@ class EmployeeResource extends Resource
                         ->revealable()
                         ->dehydrated(fn (?string $state): bool => filled($state))
                         ->required(fn (string $operation): bool => $operation === 'create')
-                        ->minLength(8),
+                        ->minLength(4)
+                        ->helperText(fn (string $operation): ?string => $operation === 'edit'
+                            ? (app()->getLocale() === 'ckb' ? 'بەتاڵی بهێڵەوە ئەگەر نەتەوێت وشەی نهێنی بگۆڕیت' : 'Leave blank to keep the current password.')
+                            : null),
                     Select::make('roles')
                         ->label(__('erp.fields.roles'))
                         ->relationship('roles', 'name')
@@ -123,6 +128,44 @@ class EmployeeResource extends Resource
                     ->toggleable(),
             ])
             ->recordActions([
+                Action::make('change_password')
+                    ->label(app()->getLocale() === 'ckb' ? 'گۆڕینی وشەی نهێنی' : 'Change Password')
+                    ->icon('heroicon-o-key')
+                    ->color('warning')
+                    ->visible(static fn (): bool => auth()->user()?->can('manage_users') ?? false)
+                    ->modalHeading(static fn (User $record): string => (app()->getLocale() === 'ckb' ? 'گۆڕینی وشەی نهێنی — ' : 'Change Password — ').$record->name)
+                    ->schema([
+                        TextInput::make('new_password')
+                            ->label(app()->getLocale() === 'ckb' ? 'وشەی نهێنی نوێ' : 'New Password')
+                            ->password()
+                            ->revealable()
+                            ->required()
+                            ->minLength(4),
+                        TextInput::make('new_password_confirmation')
+                            ->label(app()->getLocale() === 'ckb' ? 'دڵنیاکردنەوەی وشەی نهێنی' : 'Confirm Password')
+                            ->password()
+                            ->revealable()
+                            ->required()
+                            ->same('new_password'),
+                    ])
+                    ->action(static function (User $record, array $data): void {
+                        $record->forceFill([
+                            'password' => (string) $data['new_password'],
+                        ])->save();
+
+                        activity('users')
+                            ->performedOn($record)
+                            ->causedBy(auth()->id())
+                            ->event('password_changed')
+                            ->log("Password updated for {$record->email}");
+
+                        Notification::make()
+                            ->title(app()->getLocale() === 'ckb'
+                                ? "وشەی نهێنی بە سەرکەوتوویی گۆڕدرا ({$record->email})"
+                                : "Password updated for {$record->email}")
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make(),
             ]);
     }

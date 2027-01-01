@@ -32,6 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile()
             ->brandName(fn (): string => __('erp.app_name'))
             ->brandLogo(fn (): string => asset('images/meron-logo.png'))
             ->brandLogoHeight('2.25rem')

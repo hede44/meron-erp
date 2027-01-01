@@ -1147,4 +1147,29 @@ class Phase11OperationsTest extends TestCase
             ->get(route('erp.shift.receipt', ['session' => $closedSession->id]))
             ->assertOk();
     }
+
+    public function test_admin_can_change_any_users_password_from_employees_resource(): void
+    {
+        $admin = User::query()->where('email', 'admin@meron.com')->firstOrFail();
+        $cashier = User::query()->where('email', 'cashier@meron.com')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Quick row action "Change Password" on Employees table supports 4+ character passwords
+        Livewire::test(\App\Filament\Resources\EmployeeResource\Pages\ListEmployees::class)
+            ->callTableAction('change_password', $cashier, [
+                'new_password' => '654321',
+                'new_password_confirmation' => '654321',
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('654321', $cashier->fresh()->password));
+
+        // EditEmployee form also accepts updating password with 4+ chars
+        Livewire::test(\App\Filament\Resources\EmployeeResource\Pages\EditEmployee::class, ['record' => $cashier->id])
+            ->fillForm(['password' => '123456'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('123456', $cashier->fresh()->password));
+    }
 }

@@ -868,4 +868,38 @@ class Phase11OperationsTest extends TestCase
         $this->assertFileExists($xlsxPath);
         @unlink($xlsxPath);
     }
+
+    public function test_serupe_category_uses_pieces_without_touching_barcodes_or_stock(): void
+    {
+        $serupeCategory = Category::query()->where('slug', 'serupe')->firstOrFail();
+        $pcsUnit = Unit::query()->where('code', 'pcs')->firstOrFail();
+        $lambSerupe = Product::query()->where('sku', 'LAMB-SERUPE-01')->firstOrFail();
+        $vealSerupe = Product::query()->where('sku', 'VEAL-SERUPE-01')->firstOrFail();
+
+        $this->assertSame('سەروپێ', $serupeCategory->name_ckb);
+        $this->assertSame($serupeCategory->id, $lambSerupe->category_id);
+        $this->assertSame($serupeCategory->id, $vealSerupe->category_id);
+
+        foreach ([$lambSerupe, $vealSerupe] as $item) {
+            $this->assertSame(ProductType::PieceBased, $item->product_type);
+            $this->assertSame($pcsUnit->id, $item->base_unit_id);
+            $this->assertSame($pcsUnit->id, $item->default_purchase_unit_id);
+            $this->assertSame($pcsUnit->id, $item->default_selling_unit_id);
+        }
+
+        // Barcodes remain untouched
+        $this->assertSame('2000111', $lambSerupe->primary_barcode);
+        $this->assertSame('2000120', $vealSerupe->primary_barcode);
+
+        // POS cart adds it as pieces (1, 2, ...) without kg conversion
+        $owner = User::factory()->create(['is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        Livewire::test(PosTerminalComponent::class)
+            ->call('addProductToCart', $lambSerupe->id, '1.000')
+            ->assertSet('cart.0.unit_id', $pcsUnit->id)
+            ->assertSet('cart.0.is_weight', false)
+            ->assertSet('cart.0.is_piece_converted', false);
+    }
 }

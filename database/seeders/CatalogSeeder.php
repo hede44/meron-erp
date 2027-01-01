@@ -48,7 +48,8 @@ class CatalogSeeder extends Seeder
             ['beef', 'گۆشتی گوێرەکە / گۆلک', 'Beef & Veal', 'لحم بقري وعجل', 1],
             ['lamb', 'گۆشتی بەرخ', 'Lamb', 'لحم غنم', 2],
             ['kebab', 'کەباب', 'Kebab', 'كباب', 3],
-            ['chicken', 'مریشک', 'Chicken', 'دجاج', 4],
+            ['serupe', 'سەروپێ', 'Head & Trotters (Serupe)', 'باجة وكوارع', 4],
+            ['chicken', 'مریشک', 'Chicken', 'دجاج', 5],
             ['minced-meat', 'قیمە', 'Minced Meat', 'لحم مفروم', 5],
             ['sausages', 'سۆسج', 'Sausages', 'نقانق', 6],
             ['burgers', 'بەرگەر', 'Burgers', 'برغر', 7],
@@ -120,7 +121,7 @@ class CatalogSeeder extends Seeder
             ['LAMB-SOFT-01', '2000109', 'نەرمکی بەرخ', 'Boneless Lamb', 'لحم غنم صافي بدون عظم', 'lamb', 'POOL-LAMB', true, 27000, 25000, 23500, 'products/lamb-neck-boneless.jpg'],
             ['KEBAB-LAMB-01', '2000110', 'کەبابی بەرخ', 'Lamb Kebab', 'كباب غنم', 'kebab', 'POOL-LAMB', true, 22000, 20000, 18500, 'products/kebab.jpg'],
             ['LAMB-RIBS-01', '2000005', 'پەراسوی بەرخ', 'Lamb Ribs', 'أضلاع غنم', 'lamb', 'POOL-LAMB', true, 21000, 19500, 18000, 'products/lamb-chops-ribs.jpg'],
-            ['LAMB-SERUPE-01', '2000111', 'سەروپێ بەرخ', 'Lamb Head & Trotters', 'باجة / كوارع غنم', 'lamb', 'POOL-LAMB', true, 15000, 13500, 12000, 'products/serupe.jpg'],
+            ['LAMB-SERUPE-01', '2000111', 'سەروپێ بەرخ', 'Lamb Head & Trotters', 'باجة / كوارع غنم', 'serupe', 'POOL-LAMB', true, 15000, 13500, 12000, 'products/serupe.jpg'],
             ['VEAL-SOFT-01', '2000112', 'نەرمکی گۆلک', 'Boneless Veal', 'لحم عجل صافي بدون عظم', 'beef', 'POOL-VEAL', true, 22000, 20000, 18500, 'products/veal-boneless.jpg'],
             ['VEAL-BACK-01', '2000113', 'پشتی گۆلکی', 'Veal Back Loin', 'ظهر عجل', 'beef', 'POOL-VEAL', true, 20500, 19000, 17500, 'products/veal-boneless.jpg'],
             ['VEAL-LEG-01', '2000114', 'ڕانی گۆلکی', 'Veal Leg', 'فخذ عجل', 'beef', 'POOL-VEAL', true, 20000, 18500, 17000, 'products/veal-leg.jpg'],
@@ -129,7 +130,7 @@ class CatalogSeeder extends Seeder
             ['LAMB-SPLEEN-01', '2000117', 'سیپەلاک بەرخ', 'Lamb Spleen', 'طحال غنم', 'lamb', 'POOL-LAMB', true, 14000, 12500, 11000, 'products/liver-offal.jpg'],
             ['VEAL-SPLEEN-01', '2000118', 'سیپەلاک گۆلک', 'Veal Spleen', 'طحال عجل', 'beef', 'POOL-VEAL', true, 13000, 11500, 10000, 'products/liver-offal.jpg'],
             ['KEBAB-VEAL-01', '2000119', 'کەبابی گۆلک', 'Veal Kebab', 'كباب عجل', 'kebab', 'POOL-VEAL', true, 18500, 17000, 15500, 'products/kebab.jpg'],
-            ['VEAL-SERUPE-01', '2000120', 'سەروپێی گۆلک', 'Veal Head & Trotters', 'باجة / كوارع عجل', 'beef', 'POOL-VEAL', true, 14000, 12500, 11000, 'products/serupe.jpg'],
+            ['VEAL-SERUPE-01', '2000120', 'سەروپێی گۆلک', 'Veal Head & Trotters', 'باجة / كوارع عجل', 'serupe', 'POOL-VEAL', true, 14000, 12500, 11000, 'products/serupe.jpg'],
             ['VEAL-RIBS-BONE-01', '2000121', 'پەراسوی گۆلک بە ئێسک', 'Veal Ribs (Bone-in)', 'أضلاع عجل بالعظم', 'beef', 'POOL-VEAL', true, 17000, 15500, 14500, 'products/veal-ribs.jpg'],
             ['VEAL-RIBS-BONELESS-01', '2000122', 'پەراسوی گۆلک بێ ئێسک', 'Veal Ribs (Boneless)', 'أضلاع عجل بدون عظم', 'beef', 'POOL-VEAL', true, 21000, 19500, 18000, 'products/veal-ribs.jpg'],
             ['STEAK-01', '2000123', 'ستەیک', 'Beef Steak', 'ستيك لحم', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'products/steak.jpg'],
@@ -147,11 +148,12 @@ class CatalogSeeder extends Seeder
         ];
 
         $keptSkus = [];
-
+        $pieceBaseSkus = ['LAMB-SERUPE-01', 'VEAL-SERUPE-01'];
         $piecePerHalfKgSkus = ['LAMB-SPLEEN-01', 'VEAL-SPLEEN-01', 'VEAL-SHANK-01'];
 
         foreach ($butcherCatalog as [$sku, $barcode, $ckb, $en, $ar, $catKey, $poolKey, $isShared, $retail, $wholesale, $min, $img]) {
             $keptSkus[] = $sku;
+            $isPieceBase = in_array($sku, $pieceBaseSkus, true);
             $sellsByPiece = in_array($sku, $piecePerHalfKgSkus, true);
 
             // Preserve user edits to product names, prices, barcodes, and units across redeploys
@@ -165,10 +167,10 @@ class CatalogSeeder extends Seeder
                     'category_id' => $catMap[$catKey]->id,
                     'meat_stock_pool_id' => $poolKey ? $poolMap[$poolKey]->id : null,
                     'inventory_mode' => $isShared ? InventoryMode::SharedPool->value : InventoryMode::Individual->value,
-                    'product_type' => ProductType::WeightBased->value,
-                    'base_unit_id' => $unitMap['kg']->id,
-                    'default_purchase_unit_id' => $unitMap['kg']->id,
-                    'default_selling_unit_id' => $sellsByPiece ? $unitMap['pcs']->id : $unitMap['kg']->id,
+                    'product_type' => $isPieceBase ? ProductType::PieceBased->value : ProductType::WeightBased->value,
+                    'base_unit_id' => $isPieceBase ? $unitMap['pcs']->id : $unitMap['kg']->id,
+                    'default_purchase_unit_id' => $isPieceBase ? $unitMap['pcs']->id : $unitMap['kg']->id,
+                    'default_selling_unit_id' => ($isPieceBase || $sellsByPiece) ? $unitMap['pcs']->id : $unitMap['kg']->id,
                     'retail_price' => $retail,
                     'wholesale_price' => $wholesale,
                     'min_selling_price' => $min,
@@ -202,7 +204,7 @@ class CatalogSeeder extends Seeder
                 ['barcode' => $barcode],
                 [
                     'product_id' => $product->id,
-                    'unit_id' => $sellsByPiece ? $unitMap['pcs']->id : $unitMap['kg']->id,
+                    'unit_id' => ($isPieceBase || $sellsByPiece) ? $unitMap['pcs']->id : $unitMap['kg']->id,
                     'is_scale_code' => true,
                     'scale_plu_code' => $plu,
                 ],

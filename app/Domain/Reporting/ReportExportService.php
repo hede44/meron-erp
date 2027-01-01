@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
 use App\Models\InventoryBatch;
+use App\Models\Product;
 use App\Models\ProductionBatch;
 use App\Models\Purchase;
 use App\Models\Sale;
@@ -213,6 +214,59 @@ class ReportExportService
                         $w->total_cost,
                         $w->reason,
                     ])->all(),
+            ],
+            'products_plu' => [
+                'title' => app()->getLocale() === 'ckb' ? 'لیستی بەرهەم و کۆدی PLU و بارکۆدەکان' : 'Products PLU & Barcode List',
+                'headers' => [
+                    '#',
+                    'SKU',
+                    'ناوی کوردی',
+                    'English Name',
+                    'Category',
+                    'Stock Pool',
+                    'Selling Unit',
+                    'Retail Price (IQD)',
+                    'Wholesale Price (IQD)',
+                    'Primary Barcode',
+                    'Scale PLU (5-digit)',
+                    'Scale Item Code',
+                    'All Barcodes',
+                ],
+                'rows' => Product::query()
+                    ->with(['category', 'meatStockPool', 'baseUnit', 'defaultSellingUnit', 'unitConversions', 'barcodes'])
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->get()
+                    ->values()
+                    ->map(static function (Product $product, int $index): array {
+                        $scaleBarcode = $product->barcodes->firstWhere('is_scale_code', true);
+                        $plu = $scaleBarcode?->scale_plu_code;
+                        if (! $plu && $product->primary_barcode && ctype_digit($product->primary_barcode) && strlen($product->primary_barcode) >= 6 && str_starts_with($product->primary_barcode, '20')) {
+                            $plu = substr($product->primary_barcode, 2, 5);
+                        }
+                        $pluInt = $plu ? (string) ((int) ltrim($plu, '0')) : '-';
+                        $conv = ($product->default_selling_unit_id && $product->default_selling_unit_id !== $product->base_unit_id)
+                            ? $product->unitConversions->firstWhere('from_unit_id', $product->default_selling_unit_id)?->to_base_factor
+                            : null;
+                        $unitText = ($product->defaultSellingUnit?->symbol_ckb ?? $product->baseUnit?->symbol_ckb ?? 'کگم')
+                            .($conv ? ' ('.rtrim(rtrim((string) $conv, '0'), '.').' کگم)' : '');
+
+                        return [
+                            $index + 1,
+                            (string) $product->sku,
+                            (string) $product->name_ckb,
+                            (string) ($product->name_en ?? '-'),
+                            (string) ($product->category?->name_ckb ?? '-'),
+                            (string) ($product->meatStockPool?->name_ckb ?? 'تاکەبڕی سەربەخۆ'),
+                            $unitText,
+                            $product->retail_price,
+                            $product->wholesale_price,
+                            (string) ($product->primary_barcode ?? '-'),
+                            (string) ($plu ?? '-'),
+                            $pluInt,
+                            $product->barcodes->pluck('barcode')->implode(', ') ?: (string) ($product->primary_barcode ?? '-'),
+                        ];
+                    })->all(),
             ],
             'accounts_payable' => [
                 'title' => __('erp.quick_actions.our_debts'),

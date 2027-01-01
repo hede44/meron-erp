@@ -704,7 +704,8 @@ class PosTerminalComponent extends Component
                 $query->where('name_ckb', 'like', "%{$term}%")
                     ->orWhere('name_en', 'like', "%{$term}%")
                     ->orWhere('sku', 'like', "%{$term}%")
-                    ->orWhere('primary_barcode', 'like', "%{$term}%");
+                    ->orWhere('primary_barcode', 'like', "%{$term}%")
+                    ->orWhereHas('barcodes', fn ($b) => $b->where('barcode', 'like', "%{$term}%")->orWhere('scale_plu_code', 'like', "%{$term}%"));
             });
         }
 

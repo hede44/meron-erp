@@ -846,4 +846,26 @@ class Phase11OperationsTest extends TestCase
         $decoded = json_decode((string) ($logRow->attribute_changes ?? $logRow->properties ?? '[]'), true);
         $this->assertSame('888999111', $decoded['attributes']['primary_barcode'] ?? null);
     }
+
+    public function test_products_plu_list_and_excel_export_reflect_live_product_edits(): void
+    {
+        $owner = User::factory()->create(['is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+
+        $lamb = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
+        $lamb->update([
+            'name_ckb' => 'بەرخی نوێی هەولێر',
+            'primary_barcode' => '009999',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('erp.products.plu-list'))
+            ->assertOk()
+            ->assertSee('بەرخی نوێی هەولێر')
+            ->assertSee('009999');
+
+        $xlsxPath = app(ReportExportService::class)->generateXlsx('products_plu');
+        $this->assertFileExists($xlsxPath);
+        @unlink($xlsxPath);
+    }
 }

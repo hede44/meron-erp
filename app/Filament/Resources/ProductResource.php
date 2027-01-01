@@ -187,7 +187,12 @@ class ProductResource extends Resource
                 TextColumn::make('sku')->label('کۆد')->searchable()->sortable()->badge(),
                 TextColumn::make('primary_barcode')
                     ->label('PLU تەرازوو')
-                    ->searchable()
+                    ->searchable(query: static function ($query, string $search): void {
+                        $query->where(function ($sub) use ($search): void {
+                            $sub->where('primary_barcode', 'like', "%{$search}%")
+                                ->orWhereHas('barcodes', fn ($b) => $b->where('barcode', 'like', "%{$search}%")->orWhere('scale_plu_code', 'like', "%{$search}%"));
+                        });
+                    })
                     ->badge()
                     ->color('gray')
                     ->formatStateUsing(static function (?string $state, Product $record): string {

@@ -10,6 +10,7 @@ use App\Livewire\Display\CustomerDisplayComponent;
 use App\Livewire\Pos\PosTerminalComponent;
 use App\Models\CashRegisterSession;
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
 use Illuminate\Http\Request;
@@ -76,6 +77,26 @@ Route::middleware(['web', SetUserLocale::class])->group(function (): void {
                 'business' => $settings->group('business'),
             ]);
         })->name('erp.statement.print');
+
+        Route::get('/products-plu-list', function (SettingService $settings) {
+            abort_unless(
+                auth()->user()?->can('view_products')
+                || auth()->user()?->can('manage_products')
+                || auth()->user()?->can('access_retail_pos'),
+                403
+            );
+
+            $products = Product::query()
+                ->with(['category', 'meatStockPool', 'baseUnit', 'defaultSellingUnit', 'unitConversions', 'barcodes'])
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->get();
+
+            return view('print.products-plu-list', [
+                'products' => $products,
+                'business' => $settings->group('business'),
+            ]);
+        })->name('erp.products.plu-list');
 
         Route::get('/reports/export/{report}/{format}', function (Request $request, string $report, string $format, ReportExportService $exporter) {
             abort_unless(auth()->user()?->can('export_reports'), 403);

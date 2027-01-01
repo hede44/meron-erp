@@ -48,7 +48,9 @@ class ExpenseResource extends Resource
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('manage_expenses') ?? false;
+        $user = auth()->user();
+
+        return ($user?->can('view_dashboard') ?? false) && ($user?->can('manage_expenses') ?? false);
     }
 
     public static function form(Schema $schema): Schema

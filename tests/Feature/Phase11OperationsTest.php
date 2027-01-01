@@ -1085,4 +1085,66 @@ class Phase11OperationsTest extends TestCase
         $this->assertSame('20.000', $stockService->currentStock($branch->id, $lambLeg->id));
         $this->assertSame(0, \App\Models\Wastage::query()->count());
     }
+
+    public function test_cashier_can_change_selling_prices_and_record_expenses_inside_pos_without_admin_access(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@meron.com')->firstOrFail();
+        $lambWhole = Product::query()->where('sku', 'LAMB-WHOLE-01')->firstOrFail();
+        $expenseCategory = \App\Models\ExpenseCategory::query()->where('is_active', true)->firstOrFail();
+        $posCash = FinancialAccount::query()->where('code', 'POS-CASH-1')->firstOrFail();
+
+        $this->assertTrue($cashier->can('manage_selling_prices'));
+        $this->assertTrue($cashier->can('manage_expenses'));
+
+        // Cashier still cannot open admin panel pages
+        $this->actingAs($cashier)->get('/admin/expenses')->assertForbidden();
+        $this->actingAs($cashier)->get('/admin/quick-price-management-page')->assertForbidden();
+
+        // Cashier updates price inside POS modal
+        Livewire::test(PosTerminalComponent::class)
+            ->call('openPriceModal')
+            ->assertSet('showPriceModal', true)
+            ->set("posPrices.{$lambWhole->id}.retail_price", 19250)
+            ->set('posPriceReason', 'بۆنە')
+            ->call('savePosPrices')
+            ->assertSet('showPriceModal', false);
+
+        $this->assertSame(19250, $lambWhole->fresh()->retail_price);
+        $this->assertTrue(ProductPriceHistory::query()->where('product_id', $lambWhole->id)->where('new_price', 19250)->exists());
+
+        // Cashier records expense inside POS modal
+        Livewire::test(PosTerminalComponent::class)
+            ->call('openExpenseModal')
+            ->assertSet('showExpenseModal', true)
+            ->set('expenseCategoryId', $expenseCategory->id)
+            ->set('expenseCurrency', 'IQD')
+            ->set('expenseAmount', 15000)
+            ->set('expenseAccountId', $posCash->id)
+            ->set('expenseDescription', 'گواستنەوە')
+            ->call('submitPosExpense')
+            ->assertSet('showExpenseModal', false);
+
+        $expense = \App\Models\Expense::query()->latest('id')->firstOrFail();
+        $this->assertSame(15000, $expense->amount);
+        $this->assertSame($cashier->id, $expense->created_by);
+
+        // Cashier can also open & close shift inside POS and view/print end-of-day shift receipt
+        Livewire::test(PosTerminalComponent::class)
+            ->call('openShiftModal')
+            ->assertSet('showShiftModal', true)
+            ->set('shiftCashInput', 50000)
+            ->call('openShift')
+            ->assertSet('showShiftModal', false)
+            ->call('openShiftModal')
+            ->assertSet('shiftCashInput', 50000)
+            ->call('closeShift')
+            ->assertSet('showShiftModal', false)
+            ->assertDispatched('pos-auto-print');
+
+        $closedSession = \App\Models\CashRegisterSession::query()->latest('id')->firstOrFail();
+        $this->assertSame('closed', $closedSession->status);
+        $this->actingAs($cashier)
+            ->get(route('erp.shift.receipt', ['session' => $closedSession->id]))
+            ->assertOk();
+    }
 }

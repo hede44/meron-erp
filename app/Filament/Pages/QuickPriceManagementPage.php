@@ -42,7 +42,8 @@ class QuickPriceManagementPage extends Page
     {
         $user = auth()->user();
 
-        return $user?->can('manage_selling_prices') || $user?->can('manage_products') || false;
+        return ($user?->can('view_dashboard') ?? false)
+            && ($user?->can('manage_selling_prices') || $user?->can('manage_products'));
     }
 
     public function mount(): void

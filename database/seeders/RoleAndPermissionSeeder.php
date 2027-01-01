@@ -214,6 +214,8 @@ class RoleAndPermissionSeeder extends Seeder
                 'create_sale_return',
                 'open_close_cash_register',
                 'receive_foreign_currency_payments',
+                'manage_selling_prices',
+                'manage_expenses',
             ],
 
             UserRole::WholesaleSales->value => [

@@ -113,23 +113,23 @@
             @endif
 
             @if ($currentUser?->can('manage_selling_prices'))
-                <a
-                    href="{{ \App\Filament\Pages\QuickPriceManagementPage::getUrl() }}"
-                    target="_blank"
-                    class="hidden lg:inline-flex px-3.5 py-2 rounded-xl bg-[#A31621]/10 hover:bg-[#A31621]/20 text-[#A31621] text-xs font-bold transition"
+                <button
+                    type="button"
+                    wire:click="openPriceModal"
+                    class="px-3.5 py-2 rounded-xl bg-[#A31621]/10 hover:bg-[#A31621]/20 text-[#A31621] text-xs font-bold transition"
                 >
-                    {{ __('erp.quick_actions.price_management') }}
-                </a>
+                    🏷 {{ __('erp.quick_actions.price_management') }}
+                </button>
             @endif
 
             @if ($currentUser?->can('manage_expenses'))
-                <a
-                    href="{{ \App\Filament\Resources\ExpenseResource::getUrl('create') }}"
-                    target="_blank"
-                    class="hidden lg:inline-flex px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold transition"
+                <button
+                    type="button"
+                    wire:click="openExpenseModal"
+                    class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold transition"
                 >
-                    {{ __('erp.quick_actions.expenses') }}
-                </a>
+                    💸 {{ __('erp.quick_actions.expenses') }}
+                </button>
             @endif
 
             <button
@@ -140,13 +140,15 @@
                 {{ __('erp.actions.fullscreen') }}
             </button>
 
-            <button
-                type="button"
-                wire:click="$set('showShiftModal', true)"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-white transition shadow-sm {{ $openSession ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#A31621] hover:bg-[#89111b]' }}"
-            >
-                {{ $openSession ? 'داخستنی سندوق (کۆتایی ڕۆژ)' : 'کردنەوەی سندوق' }}
-            </button>
+            @if ($currentUser?->can('open_close_cash_register'))
+                <button
+                    type="button"
+                    wire:click="openShiftModal"
+                    class="px-4 py-2 rounded-xl text-xs font-bold text-white transition shadow-sm {{ $openSession ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#A31621] hover:bg-[#89111b]' }}"
+                >
+                    {{ $openSession ? 'داخستنی سندوق (کۆتایی ڕۆژ)' : 'کردنەوەی سندوق' }}
+                </button>
+            @endif
 
             @if ($lastClosedSessionId)
                 <a
@@ -164,6 +166,13 @@
     <div class="flex-1 grid grid-cols-12 gap-4 p-3 sm:p-4 lg:overflow-hidden">
         {{-- Catalog Panel --}}
         <section class="col-span-12 lg:col-span-7 xl:col-span-8 flex flex-col lg:overflow-hidden gap-3">
+            @if ($posNotice)
+                <div class="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between gap-2 shrink-0">
+                    <span>✓ {{ $posNotice }}</span>
+                    <button type="button" wire:click="$set('posNotice', null)" class="text-emerald-700 hover:text-emerald-950 font-bold">✕</button>
+                </div>
+            @endif
+
             {{-- Barcode + Search Bar Row --}}
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 shrink-0">
                 <form wire:submit="scanBarcode" class="md:col-span-6 flex gap-2 bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm">
@@ -624,9 +633,41 @@
     @if ($showShiftModal)
         <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="w-full max-w-md rounded-2xl bg-white border border-zinc-200 shadow-xl p-6 space-y-4">
-                <h2 class="text-lg font-extrabold text-zinc-900">
-                    {{ $openSession ? 'داخستنی سندوق و چاپکردنی پسووڵەی کۆتایی ڕۆژ' : 'کردنەوەی سندوقی کاشێر' }}
-                </h2>
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-extrabold text-zinc-900">
+                        {{ $openSession ? 'داخستنی سندوق و چاپکردنی پسووڵەی کۆتایی ڕۆژ' : 'کردنەوەی سندوقی کاشێر' }}
+                    </h2>
+                    <button type="button" wire:click="$set('showShiftModal', false)" class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold">✕</button>
+                </div>
+
+                @if ($errorMessage)
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">{{ $errorMessage }}</div>
+                @endif
+
+                @if ($openSession && $shiftSummary)
+                    <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-zinc-50 border border-zinc-200 text-xs">
+                        <div>
+                            <div class="text-zinc-500">پارەی سەرەتایی</div>
+                            <div class="font-bold text-zinc-900">{{ \App\Support\Money::format($shiftSummary['opening_balance']) }}</div>
+                        </div>
+                        <div>
+                            <div class="text-zinc-500">ژمارەی پسووڵەکان</div>
+                            <div class="font-bold text-zinc-900">{{ $shiftSummary['sales_count'] }}</div>
+                        </div>
+                        <div>
+                            <div class="text-zinc-500">پارەی هاتوو (فرۆشتن)</div>
+                            <div class="font-bold text-emerald-700">+{{ \App\Support\Money::format($shiftSummary['cash_in']) }}</div>
+                        </div>
+                        <div>
+                            <div class="text-zinc-500">پارەی دەرچوو (خەرجی)</div>
+                            <div class="font-bold text-rose-700">-{{ \App\Support\Money::format($shiftSummary['cash_out']) }}</div>
+                        </div>
+                        <div class="col-span-2 pt-2 border-t border-zinc-200 flex items-center justify-between">
+                            <span class="font-bold text-zinc-700">کاشی چاوەڕوانکراو لە سندوق:</span>
+                            <span class="text-sm font-extrabold text-[#A31621]">{{ \App\Support\Money::format($shiftSummary['expected_closing_balance']) }}</span>
+                        </div>
+                    </div>
+                @endif
 
                 <div>
                     <label class="block text-xs font-bold text-zinc-600 mb-1.5">
@@ -783,6 +824,151 @@
                 </div>
 
                 @include('filament.components.sale-history-modal', ['sale' => $historySale])
+            </div>
+        </div>
+    @endif
+
+    {{-- In-POS Change Selling Price Modal --}}
+    @if ($showPriceModal)
+        <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-extrabold text-zinc-900">🏷 {{ __('erp.quick_actions.price_management') }}</h2>
+                    <button type="button" wire:click="$set('showPriceModal', false)" class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold">✕</button>
+                </div>
+
+                @if ($errorMessage)
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">{{ $errorMessage }}</div>
+                @endif
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input
+                        wire:model.live.debounce.250ms="posPriceSearch"
+                        type="text"
+                        placeholder="گەڕان بە ناوی بەرهەم یان کۆد..."
+                        class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm"
+                    />
+                    <input
+                        wire:model="posPriceReason"
+                        type="text"
+                        placeholder="هۆکاری گۆڕینی نرخ (ئارەزوومەندانە)..."
+                        class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm"
+                    />
+                </div>
+
+                <div class="flex-1 overflow-y-auto border border-zinc-200 rounded-xl">
+                    <table class="w-full text-xs border-collapse">
+                        <thead class="bg-zinc-100 sticky top-0 text-zinc-700 font-bold">
+                            <tr>
+                                <th class="p-2.5 text-start">{{ __('erp.fields.product') }}</th>
+                                <th class="p-2.5 text-center">{{ __('erp.nav_items.units') }}</th>
+                                <th class="p-2.5 text-center">نرخی فرۆشتن (IQD)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-200">
+                            @foreach ($priceProducts as $p)
+                                <tr>
+                                    <td class="p-2.5 font-bold text-zinc-900">
+                                        {{ $p->localized_name }}
+                                        <span class="text-[10px] text-zinc-400 ms-1">{{ $p->sku }}</span>
+                                    </td>
+                                    <td class="p-2.5 text-center text-zinc-600">
+                                        {{ $p->defaultSellingUnit?->localized_symbol ?? $p->baseUnit?->localized_symbol ?? 'کگم' }}
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <input
+                                            type="number"
+                                            step="250"
+                                            min="0"
+                                            wire:model.defer="posPrices.{{ $p->id }}.retail_price"
+                                            class="w-28 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-center font-bold text-zinc-900"
+                                        />
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button" wire:click="$set('showPriceModal', false)" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-sm font-semibold">
+                        پاشگەزبوونەوە
+                    </button>
+                    <button type="button" wire:click="savePosPrices" class="px-5 py-2 rounded-xl bg-[#A31621] hover:bg-[#89111b] text-white font-bold text-sm">
+                        {{ __('erp.actions.confirm') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- In-POS Expenses Modal --}}
+    @if ($showExpenseModal)
+        <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-zinc-200 shadow-xl p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-extrabold text-zinc-900">💸 {{ __('erp.quick_actions.expenses') }}</h2>
+                    <button type="button" wire:click="$set('showExpenseModal', false)" class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold">✕</button>
+                </div>
+
+                @if ($errorMessage)
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">{{ $errorMessage }}</div>
+                @endif
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">{{ __('erp.nav_items.expense_categories') }}</label>
+                        <select wire:model="expenseCategoryId" class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm">
+                            @foreach ($expenseCategories as $cat)
+                                <option value="{{ $cat->id }}">{{ $cat->name_ckb }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">{{ __('erp.fields.currency') }}</label>
+                        <select wire:model.live="expenseCurrency" class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm">
+                            <option value="IQD">{{ __('erp.currencies.iqd') }}</option>
+                            <option value="USD">{{ __('erp.currencies.usd') }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">{{ __('erp.fields.amount') }}</label>
+                        <input type="number" step="0.01" min="0" wire:model="expenseAmount" class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">{{ __('erp.fields.financial_account') }}</label>
+                        <select wire:model="expenseAccountId" class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm">
+                            @foreach ($expenseAccounts as $acc)
+                                <option value="{{ $acc->id }}">{{ $acc->name_ckb }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">{{ __('erp.fields.description') }}</label>
+                        <input type="text" wire:model="expenseDescription" placeholder="نموونە: گواستنەوە، پاککردنەوە، خواردن..." class="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm" />
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button" wire:click="$set('showExpenseModal', false)" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-sm font-semibold">
+                        پاشگەزبوونەوە
+                    </button>
+                    <button type="button" wire:click="submitPosExpense" class="px-5 py-2 rounded-xl bg-[#A31621] hover:bg-[#89111b] text-white font-bold text-sm">
+                        {{ __('erp.actions.confirm') }}
+                    </button>
+                </div>
+
+                @if ($recentPosExpenses->isNotEmpty())
+                    <div class="pt-3 border-t border-zinc-200 space-y-1.5">
+                        <div class="text-xs font-bold text-zinc-600">خەرجییەکانی ئەمڕۆ:</div>
+                        @foreach ($recentPosExpenses as $exp)
+                            <div class="flex items-center justify-between text-xs bg-zinc-50 rounded-lg px-3 py-1.5">
+                                <span><strong>{{ $exp->expense_number }}</strong> — {{ $exp->category?->name_ckb }} ({{ $exp->description }})</span>
+                                <strong class="text-[#A31621]">{{ \App\Support\Money::format($exp->amount) }}</strong>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
     @endif

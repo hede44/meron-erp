@@ -3,7 +3,9 @@
 namespace App\Livewire\Pos;
 
 use App\Domain\Currency\ExchangeRateService;
+use App\Domain\Finance\ExpenseService;
 use App\Domain\Inventory\WeightBarcodeParser;
+use App\Domain\Pricing\SellingPriceService;
 use App\Domain\Sales\InvoiceCorrectionService;
 use App\Domain\Sales\RetailPosService;
 use App\Domain\Sales\SaleReturnService;
@@ -12,6 +14,8 @@ use App\Events\PosDisplayUpdated;
 use App\Models\Branch;
 use App\Models\CashRegisterSession;
 use App\Models\Category;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\FinancialAccount;
 use App\Models\HeldOrder;
 use App\Models\PosTerminal;
@@ -87,6 +91,29 @@ class PosTerminalComponent extends Component
     public ?int $historySaleId = null;
 
     public int $shiftCashInput = 0;
+
+    public bool $showPriceModal = false;
+
+    public string $posPriceSearch = '';
+
+    public string $posPriceReason = '';
+
+    /** @var array<int, array{retail_price: int, wholesale_price: int}> */
+    public array $posPrices = [];
+
+    public bool $showExpenseModal = false;
+
+    public ?int $expenseCategoryId = null;
+
+    public string $expenseCurrency = 'IQD';
+
+    public float $expenseAmount = 0;
+
+    public string $expenseDescription = '';
+
+    public ?int $expenseAccountId = null;
+
+    public ?string $posNotice = null;
 
     public ?string $errorMessage = null;
 
@@ -781,6 +808,47 @@ class PosTerminalComponent extends Component
         $salePolicy = app(SalePolicy::class);
         $user = auth()->user();
 
+        $priceProducts = $this->showPriceModal
+            ? Product::query()
+                ->with(['baseUnit', 'defaultSellingUnit'])
+                ->where('is_active', true)
+                ->when(trim($this->posPriceSearch) !== '', fn ($q) => $q->where(function ($sub): void {
+                    $needle = '%'.trim($this->posPriceSearch).'%';
+                    $sub->where('name_ckb', 'like', $needle)
+                        ->orWhere('name_en', 'like', $needle)
+                        ->orWhere('sku', 'like', $needle);
+                }))
+                ->orderBy('id')
+                ->limit(40)
+                ->get()
+            : collect();
+
+        $expenseCategories = $this->showExpenseModal
+            ? ExpenseCategory::query()->where('is_active', true)->orderBy('id')->get()
+            : collect();
+
+        $expenseAccounts = $this->showExpenseModal
+            ? FinancialAccount::query()
+                ->where('is_active', true)
+                ->when($this->expenseCurrency === 'USD', fn ($q) => $q->where('currency_code', 'USD'), fn ($q) => $q->where('currency_code', 'IQD'))
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        $recentPosExpenses = $this->showExpenseModal
+            ? Expense::query()
+                ->with('category')
+                ->where('created_by', auth()->id())
+                ->whereDate('expense_date', now()->toDateString())
+                ->orderByDesc('id')
+                ->limit(15)
+                ->get()
+            : collect();
+
+        $shiftSummary = ($this->showShiftModal && $openSession)
+            ? app(\App\Domain\Finance\CashRegisterService::class)->shiftSummary($openSession)
+            : null;
+
         return view('livewire.pos.terminal', [
             'categories' => $categories,
             'totalProductsCount' => $totalProductsCount,
@@ -788,17 +856,163 @@ class PosTerminalComponent extends Component
             'heldOrders' => $heldOrders,
             'terminal' => $terminal,
             'openSession' => $openSession,
+            'shiftSummary' => $shiftSummary,
             'liveRate' => $liveRate,
             'myInvoices' => $myInvoices,
             'historySale' => $historySale,
             'salePolicy' => $salePolicy,
             'currentUser' => $user,
+            'priceProducts' => $priceProducts,
+            'expenseCategories' => $expenseCategories,
+            'expenseAccounts' => $expenseAccounts,
+            'recentPosExpenses' => $recentPosExpenses,
         ])->layout('layouts.pos');
+    }
+
+    public function openPriceModal(): void
+    {
+        $this->errorMessage = null;
+        $this->posNotice = null;
+        if (! (auth()->user()?->can('manage_selling_prices') ?? false)) {
+            return;
+        }
+
+        $this->posPrices = [];
+        foreach (Product::query()->where('is_active', true)->orderBy('id')->get() as $product) {
+            $this->posPrices[$product->id] = [
+                'retail_price' => (int) $product->retail_price,
+                'wholesale_price' => (int) $product->wholesale_price,
+            ];
+        }
+
+        $this->posPriceReason = '';
+        $this->showPriceModal = true;
+    }
+
+    public function savePosPrices(SellingPriceService $service): void
+    {
+        $this->errorMessage = null;
+        if (! (auth()->user()?->can('manage_selling_prices') ?? false)) {
+            return;
+        }
+
+        try {
+            $canSeeWholesale = auth()->user()?->can('view_dashboard') ?? false;
+            $updates = [];
+            foreach ($this->posPrices as $productId => $row) {
+                $item = [
+                    'product_id' => (int) $productId,
+                    'retail_price' => (int) ($row['retail_price'] ?? 0),
+                    'reason' => trim($this->posPriceReason) !== '' ? trim($this->posPriceReason) : 'POS price update',
+                ];
+
+                if ($canSeeWholesale && isset($row['wholesale_price'])) {
+                    $item['wholesale_price'] = (int) $row['wholesale_price'];
+                }
+
+                $updates[] = $item;
+            }
+
+            $changed = $service->updatePrices($updates, auth()->id());
+            $this->showPriceModal = false;
+            $this->posNotice = app()->getLocale() === 'ckb'
+                ? "نرخەکان بە سەرکەوتوویی نوێکرانەوە ({$changed})"
+                : "Selling prices updated ({$changed}).";
+        } catch (\Throwable $exception) {
+            $this->errorMessage = $exception->getMessage();
+        }
+    }
+
+    public function openExpenseModal(): void
+    {
+        $this->errorMessage = null;
+        $this->posNotice = null;
+        if (! (auth()->user()?->can('manage_expenses') ?? false)) {
+            return;
+        }
+
+        $terminal = $this->terminalId ? PosTerminal::query()->with('cashRegister')->find($this->terminalId) : null;
+        $this->expenseCategoryId = ExpenseCategory::query()->where('is_active', true)->orderBy('id')->value('id');
+        $this->expenseCurrency = 'IQD';
+        $this->expenseAmount = 0;
+        $this->expenseDescription = '';
+        $this->expenseAccountId = $terminal?->cashRegister?->financial_account_id
+            ?? FinancialAccount::query()->where('code', 'POS-CASH-1')->value('id')
+            ?? FinancialAccount::query()->where('code', 'MAIN-CASH')->value('id');
+        $this->showExpenseModal = true;
+    }
+
+    public function updatedExpenseCurrency(string $value): void
+    {
+        $targetCode = strtoupper($value) === 'USD' ? 'USD-CASH' : 'POS-CASH-1';
+        $accountId = FinancialAccount::query()->where('code', $targetCode)->value('id')
+            ?? FinancialAccount::query()->where('currency_code', strtoupper($value))->where('is_active', true)->value('id');
+
+        if ($accountId) {
+            $this->expenseAccountId = $accountId;
+        }
+    }
+
+    public function submitPosExpense(ExpenseService $expenseService): void
+    {
+        $this->errorMessage = null;
+        if (! (auth()->user()?->can('manage_expenses') ?? false)) {
+            return;
+        }
+
+        try {
+            $branchId = auth()->user()?->branch_id ?? Branch::query()->where('is_default', true)->value('id') ?? 1;
+            $terminal = $this->terminalId ? PosTerminal::query()->find($this->terminalId) : null;
+            $openSession = $terminal?->cash_register_id
+                ? CashRegisterSession::query()->where('cash_register_id', $terminal->cash_register_id)->where('status', 'open')->first()
+                : null;
+
+            $currency = strtoupper($this->expenseCurrency) === 'USD' ? 'USD' : 'IQD';
+            $expense = $expenseService->recordExpense([
+                'branch_id' => $branchId,
+                'expense_category_id' => (int) $this->expenseCategoryId,
+                'description' => trim($this->expenseDescription) !== '' ? trim($this->expenseDescription) : 'خەرجی POS',
+                'currency_code' => $currency,
+                'amount' => $currency === 'IQD' ? (int) round($this->expenseAmount) : null,
+                'original_amount' => $currency === 'USD' ? $this->expenseAmount : null,
+                'financial_account_id' => (int) $this->expenseAccountId,
+                'cash_register_session_id' => $openSession?->id,
+                'user_id' => auth()->id(),
+            ]);
+
+            $this->showExpenseModal = false;
+            $this->expenseAmount = 0;
+            $this->expenseDescription = '';
+            $this->posNotice = "{$expense->expense_number} — ".Money::format($expense->amount);
+        } catch (\Throwable $exception) {
+            $this->errorMessage = $exception->getMessage();
+        }
+    }
+
+    public function openShiftModal(\App\Domain\Finance\CashRegisterService $registerService): void
+    {
+        $this->errorMessage = null;
+        $this->posNotice = null;
+        if (! (auth()->user()?->can('open_close_cash_register') ?? false)) {
+            return;
+        }
+
+        $terminal = $this->terminalId ? PosTerminal::query()->find($this->terminalId) : null;
+        $openSession = $terminal?->cash_register_id
+            ? CashRegisterSession::query()->where('cash_register_id', $terminal->cash_register_id)->where('status', 'open')->first()
+            : null;
+
+        $this->shiftCashInput = $openSession ? $registerService->expectedCashBalance($openSession) : 0;
+        $this->showShiftModal = true;
     }
 
     public function openShift(\App\Domain\Finance\CashRegisterService $registerService): void
     {
         $this->errorMessage = null;
+        if (! (auth()->user()?->can('open_close_cash_register') ?? false)) {
+            return;
+        }
+
         $terminal = $this->terminalId ? PosTerminal::query()->with('cashRegister')->find($this->terminalId) : null;
 
         if (! $terminal?->cashRegister) {
@@ -811,6 +1025,9 @@ class PosTerminalComponent extends Component
             $registerService->openSession($terminal->cashRegister, max(0, $this->shiftCashInput), auth()->id());
             $this->shiftCashInput = 0;
             $this->showShiftModal = false;
+            $this->posNotice = app()->getLocale() === 'ckb'
+                ? 'سندوق بە سەرکەوتوویی کرایەوە.'
+                : 'Cash register shift opened.';
         } catch (\Throwable $exception) {
             $this->errorMessage = $exception->getMessage();
         }
@@ -819,6 +1036,10 @@ class PosTerminalComponent extends Component
     public function closeShift(\App\Domain\Finance\CashRegisterService $registerService): void
     {
         $this->errorMessage = null;
+        if (! (auth()->user()?->can('open_close_cash_register') ?? false)) {
+            return;
+        }
+
         $terminal = $this->terminalId ? PosTerminal::query()->find($this->terminalId) : null;
         $openSession = $terminal?->cash_register_id
             ? CashRegisterSession::query()->where('cash_register_id', $terminal->cash_register_id)->where('status', 'open')->first()
@@ -835,6 +1056,17 @@ class PosTerminalComponent extends Component
             $this->lastClosedSessionId = $closed->id;
             $this->shiftCashInput = 0;
             $this->showShiftModal = false;
+            $this->posNotice = app()->getLocale() === 'ckb'
+                ? 'سندوق داخرا — پسووڵەی کۆتایی ڕۆژ ئامادەیە.'
+                : 'Shift closed — End-of-Day receipt ready.';
+
+            $this->dispatch('pos-auto-print', [
+                'saleId' => null,
+                'url' => route('erp.shift.receipt', ['session' => $closed->id, 'auto' => 1]),
+                'auto' => (bool) ($terminal?->auto_print_receipt ?? true),
+                'bridgeUrl' => $terminal?->silent_print_bridge_url,
+                'printerName' => $terminal?->default_printer_name,
+            ]);
         } catch (\Throwable $exception) {
             $this->errorMessage = $exception->getMessage();
         }

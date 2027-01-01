@@ -60,7 +60,7 @@ class DashboardQuickActionsWidget extends Widget
                 'icon' => 'heroicon-o-banknotes',
                 'style' => 'is-amber',
                 'new_tab' => false,
-                'visible' => $user?->can('manage_expenses') ?? false,
+                'visible' => ($user?->can('view_dashboard') && $user?->can('manage_expenses')) ?? false,
             ],
             [
                 'label' => __('erp.quick_actions.receive_payment'),
@@ -92,7 +92,7 @@ class DashboardQuickActionsWidget extends Widget
                 'icon' => 'heroicon-o-tag',
                 'style' => 'is-brand',
                 'new_tab' => false,
-                'visible' => ($user?->can('manage_selling_prices') || $user?->can('manage_products')) ?? false,
+                'visible' => ($user?->can('view_dashboard') && ($user?->can('manage_selling_prices') || $user?->can('manage_products'))) ?? false,
             ],
             [
                 'label' => __('erp.quick_actions.inventory'),

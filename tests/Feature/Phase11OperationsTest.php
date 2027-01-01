@@ -1033,4 +1033,56 @@ class Phase11OperationsTest extends TestCase
         $this->assertSame('5.000', $stockService->currentStock($branch->id, $lambSerupe->id));
         $this->assertSame('5.000', $stockService->currentStock($branch->id, $vealSerupe->id));
     }
+
+    public function test_invoice_return_defaults_to_restoring_stock_kg_without_marking_wasted(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $lambLeg = Product::query()->where('sku', 'LAMB-LEG-01')->firstOrFail();
+
+        $owner = User::factory()->create(['branch_id' => $branch->id, 'is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        app(MeatPurchaseService::class)->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $lambPool->id,
+            'product_id' => $lambLeg->id,
+            'usable_weight_kg' => '20.000',
+            'total_price_iqd' => 300000,
+            'paid_amount_iqd' => 300000,
+            'financial_account_id' => $mainCash->id,
+        ]);
+
+        $sale = app(RetailPosService::class)->checkout([
+            'branch_id' => $branch->id,
+            'user_id' => $owner->id,
+            'items' => [['product_id' => $lambLeg->id, 'quantity' => '4.000']],
+        ]);
+
+        $stockService = app(StockService::class);
+        $this->assertSame('16.000', $stockService->currentStock($branch->id, $lambLeg->id));
+
+        // Return 1.500 kg via POS modal without manually checking is_resellable -> defaults true, returns to stock, 0 waste
+        Livewire::test(PosTerminalComponent::class)
+            ->call('openReturnModal', $sale->id)
+            ->assertSet('returnItems.0.is_resellable', true)
+            ->set('returnItems.0.quantity', '1.500')
+            ->call('submitPosReturn');
+
+        $this->assertSame('17.500', $stockService->currentStock($branch->id, $lambLeg->id));
+        $this->assertSame(0, \App\Models\Wastage::query()->count());
+
+        // Return remaining 2.500 kg via SaleReturnPage -> also restores stock kg with 0 waste
+        Livewire::test(\App\Filament\Pages\SaleReturnPage::class)
+            ->set('data.sale_id', $sale->id)
+            ->assertSet('data.items.0.is_resellable', true)
+            ->call('confirmReturn')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('20.000', $stockService->currentStock($branch->id, $lambLeg->id));
+        $this->assertSame(0, \App\Models\Wastage::query()->count());
+    }
 }

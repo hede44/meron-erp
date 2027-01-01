@@ -92,6 +92,16 @@
                 🧾 {{ __('erp.pos.my_invoices') }}
             </button>
 
+            @if ($currentUser?->can('create_sale_return'))
+                <button
+                    type="button"
+                    wire:click="$set('showMyInvoicesModal', true)"
+                    class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition"
+                >
+                    ↩ گەڕانەوەی پسووڵە
+                </button>
+            @endif
+
             @if ($terminal)
                 <a
                     href="{{ route('erp.customer-display', ['terminal' => $terminal->uuid]) }}"
@@ -742,7 +752,7 @@
                                 <input type="number" step="0.001" min="0" max="{{ $item['max_quantity'] }}" wire:model="returnItems.{{ $idx }}.quantity" class="w-24 rounded-lg bg-white border border-zinc-300 px-2 py-1 text-center font-bold" />
                                 <label class="flex items-center gap-1.5 text-zinc-700 font-semibold">
                                     <input type="checkbox" wire:model="returnItems.{{ $idx }}.is_resellable" />
-                                    <span>شیاوی فرۆشتنەوەیە؟</span>
+                                    <span>گەڕانەوە بۆ کۆگا (شیاوی فرۆشتنەوەیە)</span>
                                 </label>
                             </div>
                         </div>

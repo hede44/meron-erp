@@ -158,32 +158,42 @@ class SaleResource extends Resource
                     ->visible(static fn (Sale $record): bool => (auth()->user()?->can('create_sale_return') ?? false) && $record->status->value === 'confirmed')
                     ->schema(static fn (Sale $record): array => [
                         Select::make('refund_method')
-                            ->label('Refund Method')
+                            ->label(app()->getLocale() === 'ckb' ? 'شێوازی گەڕاندنەوە' : 'Refund Method')
                             ->options([
-                                'customer_credit' => 'Customer Debt Credit',
-                                'cash_refund' => 'Cash Refund',
-                                'credit_note' => 'Credit Note (CN)',
+                                'customer_credit' => app()->getLocale() === 'ckb' ? 'کەمکردنەوە لە قەرزی کڕیار' : 'Customer Debt Credit',
+                                'cash_refund' => app()->getLocale() === 'ckb' ? 'گەڕاندنەوەی پارەی کاش' : 'Cash Refund',
+                                'credit_note' => app()->getLocale() === 'ckb' ? 'ئیشعاری قەرز (CN)' : 'Credit Note (CN)',
                             ])
                             ->default($record->customer_id ? 'customer_credit' : 'cash_refund')
                             ->required(),
                         Select::make('financial_account_id')
-                            ->label('Cash Account')
+                            ->label(__('erp.fields.financial_account'))
                             ->options(fn () => FinancialAccount::query()->where('is_active', true)->pluck('name_ckb', 'id'))
                             ->default(fn () => FinancialAccount::query()->where('code', 'MAIN-CASH')->value('id')),
-                        Textarea::make('reason')->required()->rows(2),
+                        Textarea::make('reason')
+                            ->label(__('erp.fields.reason'))
+                            ->default(app()->getLocale() === 'ckb' ? 'گەڕانەوەی پسووڵە' : 'Invoice return')
+                            ->rows(2),
                         Repeater::make('items')
+                            ->label(__('erp.nav_items.products'))
                             ->default($record->items->map(static fn ($item): array => [
                                 'sale_item_id' => $item->id,
                                 'base_quantity' => (string) $item->base_quantity,
-                                'is_resellable' => false,
+                                'is_resellable' => true,
                             ])->all())
                             ->schema([
                                 Select::make('sale_item_id')
-                                    ->label('Item')
+                                    ->label(__('erp.fields.product'))
                                     ->options($record->items->pluck('product_name_snapshot', 'id'))
                                     ->required(),
-                                TextInput::make('base_quantity')->label('Return Qty')->numeric()->step('0.001')->required(),
-                                Checkbox::make('is_resellable')->label('Resellable?'),
+                                TextInput::make('base_quantity')
+                                    ->label(app()->getLocale() === 'ckb' ? 'بڕی گەڕاوە (کگم / دانە)' : 'Return Qty')
+                                    ->numeric()
+                                    ->step('0.001')
+                                    ->required(),
+                                Checkbox::make('is_resellable')
+                                    ->label(app()->getLocale() === 'ckb' ? 'گەڕانەوە بۆ کۆگا (شیاوی فرۆشتنەوە)' : 'Return to Stock (Resellable)')
+                                    ->default(true),
                             ])
                             ->columns(3),
                     ])
@@ -194,7 +204,7 @@ class SaleResource extends Resource
                                 items: $data['items'],
                                 refundMethod: $data['refund_method'],
                                 financialAccountId: ! empty($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
-                                reason: $data['reason'],
+                                reason: (string) ($data['reason'] ?? 'Invoice return'),
                                 issueCreditNote: $data['refund_method'] === 'credit_note',
                             );
                             Notification::make()->title("Return {$ret->return_number} confirmed")->success()->send();

@@ -359,7 +359,7 @@ class PosTerminalComponent extends Component
             return;
         }
 
-        $sale = Sale::query()->with('items')->findOrFail($saleId);
+        $sale = Sale::query()->with('items.product.baseUnit')->findOrFail($saleId);
         $this->returningSaleId = $sale->id;
         $this->returnReason = '';
         $this->returnItems = $sale->items->map(static function ($item): array {
@@ -371,11 +371,11 @@ class PosTerminalComponent extends Component
             return [
                 'sale_item_id' => $item->id,
                 'name' => $item->product_name_snapshot,
-                'unit' => $item->unit_name_snapshot ?? '',
+                'unit' => $item->product?->baseUnit?->localized_symbol ?? ($item->unit_name_snapshot ?? ''),
                 'max_quantity' => number_format($remaining, 3, '.', ''),
                 'quantity' => $remaining > 0 ? number_format($remaining, 3, '.', '') : '0.000',
                 'selected' => $remaining > 0,
-                'is_resellable' => false,
+                'is_resellable' => true,
             ];
         })->all();
     }

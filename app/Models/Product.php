@@ -125,6 +125,54 @@ class Product extends Model
         return $mode === InventoryMode::SharedPool && $this->meat_stock_pool_id !== null;
     }
 
+    public static function defaultPoolIdForCategory(?int $categoryId): ?int
+    {
+        if (! $categoryId) {
+            return null;
+        }
+
+        $category = Category::query()->with('parent')->find($categoryId);
+        if (! $category) {
+            return null;
+        }
+
+        $slug = strtolower((string) ($category->slug ?: $category->parent?->slug ?: ''));
+        $haystack = mb_strtolower(trim("{$slug} {$category->name_ckb} {$category->name_en} {$category->name_ar} {$category->parent?->name_ckb} {$category->parent?->name_en}"));
+
+        $poolCode = match (true) {
+            $slug === 'lamb'
+                || str_contains($haystack, 'بەرخ')
+                || str_contains($haystack, 'lamb')
+                || str_contains($haystack, 'غنم') => 'POOL-LAMB',
+            $slug === 'sheep'
+                || str_contains($haystack, 'مەڕ')
+                || str_contains($haystack, 'sheep')
+                || str_contains($haystack, 'ضأن') => 'POOL-SHEEP',
+            $slug === 'beef'
+                || str_contains($haystack, 'گۆلک')
+                || str_contains($haystack, 'گوێرەکە')
+                || str_contains($haystack, 'مانگا')
+                || str_contains($haystack, 'veal')
+                || str_contains($haystack, 'beef')
+                || str_contains($haystack, 'عجل')
+                || str_contains($haystack, 'بقري') => 'POOL-VEAL',
+            $slug === 'chicken'
+                || str_contains($haystack, 'مریشک')
+                || str_contains($haystack, 'chicken')
+                || str_contains($haystack, 'دجاج') => 'POOL-CHICKEN',
+            default => null,
+        };
+
+        if (! $poolCode) {
+            return null;
+        }
+
+        return MeatStockPool::query()
+            ->where('code', $poolCode)
+            ->where('is_active', true)
+            ->value('id');
+    }
+
     public function effectiveUnitCost(): string
     {
         if ($this->usesSharedPool() && $this->meatStockPool) {

@@ -135,6 +135,13 @@ class CatalogSeeder extends Seeder
             ['LAMB-HABLI-01', '2000124', 'حەبلی بەرخ', 'Lamb Tenderloin (Habli)', 'فلتو غنم (حبلي)', 'lamb', 'POOL-LAMB', true, 28000, 26000, 24000, 'products/lamb-neck-boneless.jpg'],
             ['VEAL-HABLI-01', '2000125', 'حەبلی گۆلک', 'Veal Tenderloin (Habli)', 'فلتو عجل (حبلي)', 'beef', 'POOL-VEAL', true, 26000, 24000, 22000, 'products/veal-boneless.jpg'],
             ['LAMB-FAT-01', '2000126', 'دونگی بەرخ', 'Lamb Tail Fat', 'لية غنم', 'lamb', 'POOL-LAMB', true, 12000, 10500, 9000, 'products/lamb-tail-fat.jpg'],
+            ['LAMB-HAND-01', '2000127', 'دەستی بەرخ', 'Lamb Shoulder', 'كتف غنم', 'lamb', 'POOL-LAMB', true, 22000, 20000, 18500, 'products/lamb-shoulder.jpg'],
+            ['LAMB-BACK-SOFT-01', '2000128', 'نەرمکی پشتی بەرخ', 'Lamb Back Fillet', 'فيليه ظهر غنم', 'lamb', 'POOL-LAMB', true, 26000, 24000, 22000, 'products/lamb-loin-fillet.jpg'],
+            ['VEAL-BACK-BONELESS-01', '2000129', 'پشتی گۆلک بێ ئێسک', 'Veal Back Loin (Boneless)', 'ظهر عجل بدون عظم', 'beef', 'POOL-VEAL', true, 22500, 21000, 19500, 'products/veal-boneless.jpg'],
+            ['VEAL-OFFAL-01', '2000130', 'جەرگوناوی گۆلک', 'Veal Liver & Pluck', 'معلاق عجل كامل', 'beef', 'POOL-VEAL', true, 15000, 13500, 12000, 'products/liver-offal.jpg'],
+            ['LAMB-BLACK-OFFAL-01', '2000131', 'فاتەرەشەی بەرخ', 'Lamb Black Offal', 'كرش وطحال غنم', 'lamb', 'POOL-LAMB', true, 14000, 12500, 11000, 'products/liver-offal.jpg'],
+            ['LAMB-TESTICLES-01', '2000132', 'گونی بەرخ', 'Lamb Testicles', 'خصي غنم', 'lamb', 'POOL-LAMB', true, 18000, 16500, 15000, 'products/lamb-testicles.jpg'],
+            ['VEAL-SHANK-01', '2000133', 'لولەقی گۆلک', 'Veal Marrow Shank', 'موزة عجل بالعظم / نخاع', 'beef', 'POOL-VEAL', true, 16500, 15000, 13500, 'products/veal-shank-marrow.jpg'],
         ];
 
         $keptSkus = [];

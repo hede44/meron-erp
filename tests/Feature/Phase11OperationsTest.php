@@ -644,4 +644,80 @@ class Phase11OperationsTest extends TestCase
         $this->assertSame(0, (int) \Illuminate\Support\Facades\DB::table('invoice_sequences')->max('current_number'));
         $this->assertGreaterThan(0, Product::query()->count());
     }
+
+    public function test_creating_a_product_in_lamb_or_veal_category_automatically_shares_stock_pool(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $lambCategory = Category::query()->where('slug', 'lamb')->firstOrFail();
+        $beefCategory = Category::query()->where('slug', 'beef')->firstOrFail();
+        $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $vealPool = MeatStockPool::query()->where('code', 'POOL-VEAL')->firstOrFail();
+
+        $owner = User::factory()->create(['branch_id' => $branch->id, 'is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        // Creating a product under Lamb category via Filament ProductResource automatically selects SharedPool + POOL-LAMB
+        Livewire::test(\App\Filament\Resources\ProductResource\Pages\CreateProduct::class)
+            ->fillForm([
+                'name_ckb' => 'پارچەی تایبەتی بەرخ',
+                'category_id' => $lambCategory->id,
+                'retail_price' => 23000,
+                'wholesale_price' => 21000,
+            ])
+            ->assertFormSet([
+                'inventory_mode' => InventoryMode::SharedPool,
+                'meat_stock_pool_id' => $lambPool->id,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        // Creating a product under Veal/Beef category automatically selects SharedPool + POOL-VEAL
+        Livewire::test(\App\Filament\Resources\ProductResource\Pages\CreateProduct::class)
+            ->fillForm([
+                'name_ckb' => 'پارچەی تایبەتی گۆلک',
+                'category_id' => $beefCategory->id,
+                'retail_price' => 21000,
+                'wholesale_price' => 19500,
+            ])
+            ->assertFormSet([
+                'inventory_mode' => InventoryMode::SharedPool,
+                'meat_stock_pool_id' => $vealPool->id,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $customLamb = Product::query()->where('name_ckb', 'پارچەی تایبەتی بەرخ')->firstOrFail();
+        $customVeal = Product::query()->where('name_ckb', 'پارچەی تایبەتی گۆلک')->firstOrFail();
+
+        $this->assertSame($lambPool->id, $customLamb->meat_stock_pool_id);
+        $this->assertSame($vealPool->id, $customVeal->meat_stock_pool_id);
+
+        // Buy bulk Lamb (40 kg) & bulk Veal (60 kg) -> custom category products immediately reflect stock
+        $meatService = app(MeatPurchaseService::class);
+        $meatService->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $lambPool->id,
+            'usable_weight_kg' => '40.000',
+            'total_price_iqd' => 560000,
+            'paid_amount_iqd' => 560000,
+            'financial_account_id' => $mainCash->id,
+        ]);
+
+        $meatService->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $vealPool->id,
+            'usable_weight_kg' => '60.000',
+            'total_price_iqd' => 780000,
+            'paid_amount_iqd' => 780000,
+            'financial_account_id' => $mainCash->id,
+        ]);
+
+        $stockService = app(StockService::class);
+        $this->assertSame('40.000', $stockService->currentStock($branch->id, $customLamb->id));
+        $this->assertSame('60.000', $stockService->currentStock($branch->id, $customVeal->id));
+    }
 }

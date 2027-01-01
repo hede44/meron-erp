@@ -7,6 +7,7 @@ use App\Enums\NavigationGroup;
 use App\Enums\ProductType;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Product;
+use App\Models\Unit;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -56,9 +57,38 @@ class ProductResource extends Resource
         return $schema->components([
             Section::make()->columns(2)->schema([
                 TextInput::make('name_ckb')->label('ناوی بەرهەم (کوردی)')->required(),
-                Select::make('category_id')->label(__('erp.nav_items.categories'))->relationship('category', 'name_ckb')->searchable()->preload()->required(),
-                Select::make('product_type')->label(__('erp.fields.section'))->options(ProductType::class)->default(ProductType::WeightBased->value)->required(),
-                Select::make('base_unit_id')->label(__('erp.nav_items.units'))->relationship('baseUnit', 'name_ckb')->required()->preload(),
+                Select::make('category_id')
+                    ->label(__('erp.nav_items.categories'))
+                    ->relationship('category', 'name_ckb')
+                    ->searchable()
+                    ->preload()
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                        $productType = $get('product_type') instanceof ProductType
+                            ? $get('product_type')->value
+                            : (string) ($get('product_type') ?? ProductType::WeightBased->value);
+
+                        if (! in_array($productType, [ProductType::WeightBased->value, ProductType::RawMaterial->value], true)) {
+                            return;
+                        }
+
+                        $poolId = Product::defaultPoolIdForCategory($state ? (int) $state : null);
+                        if ($poolId) {
+                            $set('inventory_mode', InventoryMode::SharedPool->value);
+                            $set('meat_stock_pool_id', $poolId);
+                        } else {
+                            $set('inventory_mode', InventoryMode::Individual->value);
+                            $set('meat_stock_pool_id', null);
+                        }
+                    }),
+                Select::make('product_type')->label(__('erp.fields.section'))->options(ProductType::class)->default(ProductType::WeightBased->value)->required()->live(),
+                Select::make('base_unit_id')
+                    ->label(__('erp.nav_items.units'))
+                    ->relationship('baseUnit', 'name_ckb')
+                    ->default(static fn (): ?int => Unit::query()->where('code', 'kg')->value('id'))
+                    ->required()
+                    ->preload(),
                 Select::make('inventory_mode')->label('شێوازی کۆگا')->options(InventoryMode::class)->default(InventoryMode::Individual->value)->live(),
                 Select::make('meat_stock_pool_id')->label(__('erp.fields.meat_pool'))->relationship('meatStockPool', 'name_ckb')->searchable()->preload()->visible(fn ($get): bool => ($get('inventory_mode')?->value ?? $get('inventory_mode')) === InventoryMode::SharedPool->value),
                 TextInput::make('retail_price')->label('نرخی فرۆشتن بە تاک')->numeric()->integer()->required()->default(0)->suffix('IQD'),
@@ -81,7 +111,7 @@ class ProductResource extends Resource
                     Toggle::make('track_inventory')->label('چاودێری کۆگا')->default(true),
                     Toggle::make('track_expiry')->label('بەرواری بەسەرچوون')->default(true),
                     Toggle::make('track_batches')->label('چاودێری بەشەکان')->default(true),
-                    Toggle::make('show_in_pos_quick')->label('پیشاندان لە خێرا فرۆشتن (POS)')->default(false),
+                    Toggle::make('show_in_pos_quick')->label('پیشاندان لە خێرا فرۆشتن (POS)')->default(true),
                     Toggle::make('is_active')->label(__('erp.fields.is_active'))->default(true),
                     Textarea::make('notes')->label(__('erp.fields.notes'))->columnSpanFull(),
                 ]),

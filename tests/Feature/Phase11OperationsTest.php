@@ -87,7 +87,8 @@ class Phase11OperationsTest extends TestCase
         $this->actingAs($cashier);
 
         $cashierButtons = $widget->getButtons();
-        $this->assertCount(2, $cashierButtons); // POS + Sales Invoices only
+        $this->assertCount(1, $cashierButtons); // POS only
+        $this->assertSame(route('erp.pos'), $cashierButtons[0]['url']);
         $this->assertFalse(AccountsPayablePage::canAccess());
         $this->assertFalse(QuickPriceManagementPage::canAccess());
         $this->assertFalse(ReportsCenterPage::canAccess());

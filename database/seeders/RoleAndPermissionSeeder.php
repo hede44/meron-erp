@@ -210,12 +210,9 @@ class RoleAndPermissionSeeder extends Seeder
 
             UserRole::Cashier->value => [
                 'access_retail_pos',
-                'view_products',
-                'view_sales',
                 'edit_own_recent_invoice',
                 'create_sale_return',
                 'open_close_cash_register',
-                'view_exchange_rates',
                 'receive_foreign_currency_payments',
             ],
 

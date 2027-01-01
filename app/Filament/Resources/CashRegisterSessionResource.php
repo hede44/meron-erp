@@ -35,7 +35,7 @@ class CashRegisterSessionResource extends Resource
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('open_close_cash_register') || auth()->user()?->can('manage_cash_registers');
+        return auth()->user()?->can('manage_cash_registers') ?? false;
     }
 
     public static function canCreate(): bool

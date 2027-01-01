@@ -251,10 +251,16 @@ class Phase4RetailPosTest extends TestCase
         $this->assertFalse($cashier->can('view_dashboard'));
         $this->assertTrue($cashier->can('access_retail_pos'));
 
-        // Cashier landing on /admin redirects straight to /pos and cannot open admin-only pages
+        // Cashier landing on / or /admin redirects straight to /pos and cannot open any admin pages
+        $this->actingAs($cashier)->get('/')->assertRedirect(route('erp.pos'));
         $this->actingAs($cashier)->get('/admin')->assertRedirect(route('erp.pos'));
+        $this->actingAs($cashier)->get('/admin/products')->assertForbidden();
+        $this->actingAs($cashier)->get('/admin/sales')->assertForbidden();
+        $this->actingAs($cashier)->get('/admin/cash-register-sessions')->assertForbidden();
+        $this->actingAs($cashier)->get('/admin/exchange-rates')->assertForbidden();
         $this->actingAs($cashier)->get('/admin/business-settings-page')->assertForbidden();
         $this->actingAs($cashier)->get('/admin/expenses')->assertForbidden();
+        $this->actingAs($cashier)->get('/products-plu-list')->assertForbidden();
         $this->actingAs($cashier)->get('/pos')->assertOk();
 
         // All 27 requested Kurdish butcher products exist with real images on disk

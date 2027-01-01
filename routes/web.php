@@ -17,7 +17,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', SetUserLocale::class])->group(function (): void {
-    Route::get('/', fn () => redirect('/admin'));
+    Route::get('/', function () {
+        $user = auth()->user();
+        if ($user && ! $user->can('view_dashboard') && $user->can('access_retail_pos')) {
+            return redirect()->route('erp.pos');
+        }
+
+        return redirect('/admin');
+    });
     Route::get('/locale/{locale}', LocaleSwitchController::class)->name('erp.locale.switch');
 
     // Public per-terminal Customer-Facing Display (strictly sanitized DTO, zero admin/cost/debt leakage)
@@ -81,8 +88,7 @@ Route::middleware(['web', SetUserLocale::class])->group(function (): void {
         Route::get('/products-plu-list', function (SettingService $settings) {
             abort_unless(
                 auth()->user()?->can('view_products')
-                || auth()->user()?->can('manage_products')
-                || auth()->user()?->can('access_retail_pos'),
+                || auth()->user()?->can('manage_products'),
                 403
             );
 

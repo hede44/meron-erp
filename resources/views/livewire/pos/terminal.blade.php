@@ -220,7 +220,11 @@
                             $stock = (string) ($product->getAttribute('live_stock') ?? '0.000');
                             $isOut = (float) $stock <= 0 && $product->track_inventory;
                             $isLow = (float) $stock <= (float) $product->min_stock_level && $product->track_inventory;
-                            $unitSymbol = $product->baseUnit?->localized_symbol ?? '';
+                            $baseUnitSymbol = $product->baseUnit?->localized_symbol ?? '';
+                            $sellingUnitSymbol = $product->defaultSellingUnit?->localized_symbol ?? $baseUnitSymbol;
+                            $pieceConversion = ($product->default_selling_unit_id && $product->default_selling_unit_id !== $product->base_unit_id)
+                                ? $product->unitConversions->firstWhere('from_unit_id', $product->default_selling_unit_id)
+                                : null;
                         @endphp
                         <div class="bg-white rounded-2xl border border-zinc-200/90 hover:border-[#A31621]/50 hover:shadow-md transition p-3 flex flex-col justify-between gap-2.5">
                             {{-- Top Visual Thumbnail / Stock Pill --}}
@@ -236,7 +240,7 @@
 
                                 @if ($product->track_inventory)
                                     <span class="absolute top-2 start-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm {{ $isOut ? 'bg-rose-600 text-white' : ($isLow ? 'bg-amber-500 text-white' : 'bg-zinc-900/85 text-white') }}">
-                                        کۆگا: {{ rtrim(rtrim($stock, '0'), '.') ?: '0' }} {{ $unitSymbol }}
+                                        کۆگا: {{ rtrim(rtrim($stock, '0'), '.') ?: '0' }} {{ $baseUnitSymbol }}
                                     </span>
                                 @endif
                             </div>
@@ -246,14 +250,19 @@
                                 <div class="font-bold text-sm text-zinc-900 leading-snug line-clamp-1">
                                     {{ $product->localized_name }}
                                 </div>
-                                <div class="text-xs text-zinc-400 mt-0.5">
-                                    {{ $product->sku }}
+                                <div class="text-xs text-zinc-400 mt-0.5 flex items-center justify-between gap-1">
+                                    <span>{{ $product->sku }}</span>
+                                    @if ($pieceConversion)
+                                        <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                                            1 {{ $sellingUnitSymbol }} = {{ rtrim(rtrim((string) $pieceConversion->to_base_factor, '0'), '.') }} {{ $baseUnitSymbol }}
+                                        </span>
+                                    @endif
                                 </div>
                                 <div class="mt-1.5 flex items-baseline justify-between">
                                     <span class="text-base font-extrabold text-[#A31621]">
                                         {{ \App\Support\Money::format($product->retail_price) }}
                                     </span>
-                                    <span class="text-xs text-zinc-500">/ {{ $unitSymbol }}</span>
+                                    <span class="text-xs text-zinc-500">/ {{ $sellingUnitSymbol }}</span>
                                 </div>
                             </div>
 
@@ -385,9 +394,9 @@
                                 </button>
                                 <input
                                     type="number"
-                                    step="0.001"
-                                    min="0.001"
-                                    value="{{ $line['quantity'] }}"
+                                    step="{{ ($line['is_weight'] ?? true) ? '0.001' : '1' }}"
+                                    min="{{ ($line['is_weight'] ?? true) ? '0.001' : '1' }}"
+                                    value="{{ ($line['is_weight'] ?? true) ? $line['quantity'] : (rtrim(rtrim((string) $line['quantity'], '0'), '.') ?: '1') }}"
                                     wire:change="updateQuantity({{ $index }}, $event.target.value)"
                                     class="w-16 bg-transparent text-xs font-bold text-zinc-900 text-center focus:outline-none"
                                 />
@@ -411,6 +420,29 @@
                                 @endif
                             </div>
                         </div>
+
+                        @if ($line['is_piece_converted'] ?? false)
+                            @php
+                                $deductedTotalKg = (float) $line['quantity'] * (float) ($line['conversion_factor'] ?? 1);
+                            @endphp
+                            <div class="flex items-center justify-between gap-2 text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span>هەر {{ $line['unit'] }} =</span>
+                                    <input
+                                        type="number"
+                                        step="0.001"
+                                        min="0.001"
+                                        value="{{ $line['conversion_factor'] ?? '0.500' }}"
+                                        wire:change="updateLineConversionFactor({{ $index }}, $event.target.value)"
+                                        class="w-16 rounded-lg bg-white border border-amber-300 px-1.5 py-0.5 text-xs font-bold text-zinc-900 text-center"
+                                    />
+                                    <span>{{ $line['base_unit'] ?? 'کگم' }}</span>
+                                </div>
+                                <span class="font-bold">
+                                    کۆگا: -{{ rtrim(rtrim(number_format($deductedTotalKg, 3, '.', ''), '0'), '.') ?: '0' }} {{ $line['base_unit'] ?? 'کگم' }}
+                                </span>
+                            </div>
+                        @endif
 
                         {{-- Compact Line Discount --}}
                         <div class="flex items-center gap-1.5 text-[11px] text-zinc-500 pt-1 border-t border-zinc-200/70">

@@ -7,6 +7,7 @@ use App\Enums\NavigationGroup;
 use App\Enums\ProductType;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Product;
+use App\Models\ProductUnitConversion;
 use App\Models\Unit;
 use App\Support\Money;
 use BackedEnum;
@@ -84,11 +85,44 @@ class ProductResource extends Resource
                     }),
                 Select::make('product_type')->label(__('erp.fields.section'))->options(ProductType::class)->default(ProductType::WeightBased->value)->required()->live(),
                 Select::make('base_unit_id')
-                    ->label(__('erp.nav_items.units'))
+                    ->label('یەکەی کۆگا (کڕین)')
                     ->relationship('baseUnit', 'name_ckb')
                     ->default(static fn (): ?int => Unit::query()->where('code', 'kg')->value('id'))
                     ->required()
+                    ->live()
                     ->preload(),
+                Select::make('default_selling_unit_id')
+                    ->label('یەکەی فرۆشتن')
+                    ->relationship('defaultSellingUnit', 'name_ckb')
+                    ->default(static fn (): ?int => Unit::query()->where('code', 'kg')->value('id'))
+                    ->required()
+                    ->live()
+                    ->preload(),
+                TextInput::make('selling_piece_weight_kg')
+                    ->label('کێشی کەمکردنەوە لە کۆگا بۆ هەر دانەیەک (کگم)')
+                    ->helperText('بۆ نموونە: 0.5 واتە هەر دانەیەک فرۆشرا لە کۆگا نیو کیلۆ کەم دەکاتەوە')
+                    ->numeric()
+                    ->step('0.001')
+                    ->minValue(0.001)
+                    ->default(0.5)
+                    ->suffix('kg')
+                    ->visible(fn ($get): bool => ! empty($get('default_selling_unit_id'))
+                        && ! empty($get('base_unit_id'))
+                        && (int) $get('default_selling_unit_id') !== (int) $get('base_unit_id'))
+                    ->afterStateHydrated(static function (TextInput $component, ?Product $record): void {
+                        if (! $record || ! $record->default_selling_unit_id || $record->default_selling_unit_id === $record->base_unit_id) {
+                            return;
+                        }
+
+                        $factor = ProductUnitConversion::query()
+                            ->where('product_id', $record->id)
+                            ->where('from_unit_id', $record->default_selling_unit_id)
+                            ->value('to_base_factor');
+
+                        if ($factor !== null) {
+                            $component->state((float) $factor);
+                        }
+                    }),
                 Select::make('inventory_mode')->label('شێوازی کۆگا')->options(InventoryMode::class)->default(InventoryMode::Individual->value)->live(),
                 Select::make('meat_stock_pool_id')->label(__('erp.fields.meat_pool'))->relationship('meatStockPool', 'name_ckb')->searchable()->preload()->visible(fn ($get): bool => ($get('inventory_mode')?->value ?? $get('inventory_mode')) === InventoryMode::SharedPool->value),
                 TextInput::make('retail_price')->label('نرخی فرۆشتن بە تاک')->numeric()->integer()->required()->default(0)->suffix('IQD'),
@@ -104,7 +138,6 @@ class ProductResource extends Resource
                     TextInput::make('name_ar')->label('ناو (عەرەبی)'),
                     TextInput::make('brand')->label('براند'),
                     Select::make('default_purchase_unit_id')->label('یەکەی کڕین')->relationship('defaultPurchaseUnit', 'name_ckb')->preload(),
-                    Select::make('default_selling_unit_id')->label('یەکەی فرۆشتن')->relationship('defaultSellingUnit', 'name_ckb')->preload(),
                     TextInput::make('min_selling_price')->label('کەمترین نرخی ڕێگەپێدراو')->numeric()->integer()->default(0)->suffix('IQD'),
                     TextInput::make('min_stock_level')->label('کەمترین ئاستی کۆگا')->numeric()->default(0),
                     FileUpload::make('image_path')->label('وێنە')->image()->disk('public')->directory('products'),

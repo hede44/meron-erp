@@ -720,4 +720,88 @@ class Phase11OperationsTest extends TestCase
         $this->assertSame('40.000', $stockService->currentStock($branch->id, $customLamb->id));
         $this->assertSame('60.000', $stockService->currentStock($branch->id, $customVeal->id));
     }
+
+    public function test_spleen_and_veal_shank_buy_in_kg_and_sell_by_piece_with_editable_kg_deduction(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        $mainCash = FinancialAccount::query()->where('code', 'MAIN-CASH')->firstOrFail();
+        $lambPool = MeatStockPool::query()->where('code', 'POOL-LAMB')->firstOrFail();
+        $vealPool = MeatStockPool::query()->where('code', 'POOL-VEAL')->firstOrFail();
+        $lambSpleen = Product::query()->where('sku', 'LAMB-SPLEEN-01')->firstOrFail();
+        $vealShank = Product::query()->where('sku', 'VEAL-SHANK-01')->firstOrFail();
+        $pcsUnit = Unit::query()->where('code', 'pcs')->firstOrFail();
+
+        $owner = User::factory()->create(['branch_id' => $branch->id, 'is_active' => true]);
+        $owner->assignRole(UserRole::Owner->value);
+        $this->actingAs($owner);
+
+        // Buy Lamb & Veal in KG (10.000 kg each)
+        $meatService = app(MeatPurchaseService::class);
+        $meatService->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $lambPool->id,
+            'product_id' => $lambSpleen->id,
+            'usable_weight_kg' => '10.000',
+            'total_price_iqd' => 120000,
+            'paid_amount_iqd' => 120000,
+            'financial_account_id' => $mainCash->id,
+        ]);
+
+        $meatService->confirm([
+            'branch_id' => $branch->id,
+            'purchase_category' => PurchaseCategory::Butcher->value,
+            'meat_stock_pool_id' => $vealPool->id,
+            'product_id' => $vealShank->id,
+            'usable_weight_kg' => '10.000',
+            'total_price_iqd' => 140000,
+            'paid_amount_iqd' => 140000,
+            'financial_account_id' => $mainCash->id,
+        ]);
+
+        // Sell 3 pieces of سیپەلاک بەرخ in POS -> deducts 3 * 0.500 = 1.500 kg (leaves 8.500 kg)
+        Livewire::test(PosTerminalComponent::class)
+            ->call('addProductToCart', $lambSpleen->id, '1.000')
+            ->call('stepQuantity', 0, 2.0)
+            ->assertSet('cart.0.unit_id', $pcsUnit->id)
+            ->assertSet('cart.0.is_piece_converted', true)
+            ->assertSet('cart.0.conversion_factor', '0.500')
+            ->set('receivedCash', 42000)
+            ->call('checkout');
+
+        $this->assertSame('8.500', app(StockService::class)->currentStock($branch->id, $lambSpleen->id));
+        $spleenSaleItem = Sale::query()->with('items')->latest('id')->firstOrFail()->items->firstOrFail();
+        $this->assertSame('دانە', $spleenSaleItem->unit_name_snapshot);
+        $this->assertSame('3.000', $spleenSaleItem->quantity);
+        $this->assertSame('1.500', $spleenSaleItem->base_quantity);
+
+        // Sell 2 pieces of لولەقی گۆلک in POS and adjust kg deduction per piece to 0.750 kg -> deducts 1.500 kg
+        Livewire::test(PosTerminalComponent::class)
+            ->call('addProductToCart', $vealShank->id, '1.000')
+            ->call('stepQuantity', 0, 1.0)
+            ->call('updateLineConversionFactor', 0, '0.750')
+            ->assertSet('cart.0.conversion_factor', '0.750')
+            ->set('receivedCash', 33000)
+            ->call('checkout');
+
+        $this->assertSame('8.500', app(StockService::class)->currentStock($branch->id, $vealShank->id));
+        $shankSaleItem = Sale::query()->with('items')->latest('id')->firstOrFail()->items->firstOrFail();
+        $this->assertSame('2.000', $shankSaleItem->quantity);
+        $this->assertSame('0.7500', $shankSaleItem->conversion_factor);
+        $this->assertSame('1.500', $shankSaleItem->base_quantity);
+
+        // Change default piece weight permanently in EditProduct (0.800 kg/piece)
+        Livewire::test(\App\Filament\Resources\ProductResource\Pages\EditProduct::class, ['record' => $vealShank->id])
+            ->fillForm(['selling_piece_weight_kg' => 0.8])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            '0.8000',
+            (string) \App\Models\ProductUnitConversion::query()
+                ->where('product_id', $vealShank->id)
+                ->where('from_unit_id', $pcsUnit->id)
+                ->value('to_base_factor')
+        );
+    }
 }

@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\MeatStockPool;
 use App\Models\Product;
 use App\Models\ProductBarcode;
+use App\Models\ProductUnitConversion;
 use App\Models\Supplier;
 use App\Models\Unit;
 use Illuminate\Database\Seeder;
@@ -146,8 +147,11 @@ class CatalogSeeder extends Seeder
 
         $keptSkus = [];
 
+        $piecePerHalfKgSkus = ['LAMB-SPLEEN-01', 'VEAL-SPLEEN-01', 'VEAL-SHANK-01'];
+
         foreach ($butcherCatalog as [$sku, $barcode, $ckb, $en, $ar, $catKey, $poolKey, $isShared, $retail, $wholesale, $min, $img]) {
             $keptSkus[] = $sku;
+            $sellsByPiece = in_array($sku, $piecePerHalfKgSkus, true);
 
             $product = Product::query()->withTrashed()->updateOrCreate(
                 ['sku' => $sku],
@@ -162,7 +166,7 @@ class CatalogSeeder extends Seeder
                     'product_type' => ProductType::WeightBased->value,
                     'base_unit_id' => $unitMap['kg']->id,
                     'default_purchase_unit_id' => $unitMap['kg']->id,
-                    'default_selling_unit_id' => $unitMap['kg']->id,
+                    'default_selling_unit_id' => $sellsByPiece ? $unitMap['pcs']->id : $unitMap['kg']->id,
                     'retail_price' => $retail,
                     'wholesale_price' => $wholesale,
                     'min_selling_price' => $min,
@@ -174,12 +178,26 @@ class CatalogSeeder extends Seeder
                 ],
             );
 
+            if ($sellsByPiece) {
+                ProductUnitConversion::query()->firstOrCreate(
+                    [
+                        'product_id' => $product->id,
+                        'from_unit_id' => $unitMap['pcs']->id,
+                    ],
+                    [
+                        'to_base_factor' => '0.5000',
+                        'is_purchase_allowed' => false,
+                        'is_sale_allowed' => true,
+                    ],
+                );
+            }
+
             $plu = substr($barcode, 2, 5);
             ProductBarcode::query()->updateOrCreate(
                 ['barcode' => $barcode],
                 [
                     'product_id' => $product->id,
-                    'unit_id' => $unitMap['kg']->id,
+                    'unit_id' => $sellsByPiece ? $unitMap['pcs']->id : $unitMap['kg']->id,
                     'is_scale_code' => true,
                     'scale_plu_code' => $plu,
                 ],

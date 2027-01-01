@@ -116,18 +116,27 @@ class PosTerminalComponent extends Component
             return;
         }
 
-        $this->addProductToCart($parsed['product']->id, $parsed['quantity']);
+        $this->addProductToCart(
+            $parsed['product']->id,
+            $parsed['quantity'],
+            $parsed['unit_id'] ?? null,
+        );
         $this->dispatch('pos-focus-barcode');
     }
 
-    public function addProductToCart(int $productId, string $quantity = '1.000'): void
+    public function addProductToCart(int $productId, string $quantity = '1.000', ?int $unitIdOverride = null): void
     {
         $this->errorMessage = null;
-        $product = Product::query()->with('baseUnit')->find($productId);
+        $product = Product::query()->with(['baseUnit', 'defaultSellingUnit', 'unitConversions'])->find($productId);
 
         if (! $product) {
             return;
         }
+
+        $sellingUnit = $unitIdOverride
+            ? (\App\Models\Unit::query()->find($unitIdOverride) ?? $product->defaultSellingUnit ?? $product->baseUnit)
+            : ($product->defaultSellingUnit ?? $product->baseUnit);
+        $unitId = $sellingUnit?->id ?? $product->base_unit_id;
 
         $qty = number_format((float) $quantity, 3, '.', '');
         if (bccomp($qty, '0', 3) <= 0) {
@@ -135,7 +144,7 @@ class PosTerminalComponent extends Component
         }
 
         foreach ($this->cart as $index => $line) {
-            if ($line['product_id'] === $product->id) {
+            if ($line['product_id'] === $product->id && (int) ($line['unit_id'] ?? $unitId) === $unitId) {
                 $newQty = bcadd((string) $line['quantity'], $qty, 3);
                 $this->cart[$index]['quantity'] = $newQty;
                 $this->cart[$index]['line_total'] = max(0, Money::multiplyToIqd($newQty, $line['unit_price']) - (int) $line['discount']);
@@ -145,15 +154,25 @@ class PosTerminalComponent extends Component
             }
         }
 
+        $factor = 1.0;
+        if ($unitId !== $product->base_unit_id) {
+            $conv = $product->unitConversions->firstWhere('from_unit_id', $unitId);
+            $factor = $conv ? (float) $conv->to_base_factor : 1.0;
+        }
+        $isPieceConverted = $unitId !== $product->base_unit_id && (bool) ($product->baseUnit?->is_weight ?? false);
+
         $lineTotal = Money::multiplyToIqd($qty, $product->retail_price);
 
         $this->cart[] = [
             'product_id' => $product->id,
             'name' => $product->localized_name,
             'image_path' => $product->image_path,
-            'unit_id' => $product->default_selling_unit_id ?? $product->base_unit_id,
-            'unit' => $product->baseUnit?->localized_symbol ?? '',
-            'is_weight' => (bool) ($product->baseUnit?->is_weight ?? true),
+            'unit_id' => $unitId,
+            'unit' => $sellingUnit?->localized_symbol ?? ($product->baseUnit?->localized_symbol ?? ''),
+            'base_unit' => $product->baseUnit?->localized_symbol ?? '',
+            'is_weight' => (bool) ($sellingUnit?->is_weight ?? true),
+            'is_piece_converted' => $isPieceConverted,
+            'conversion_factor' => number_format($factor, 3, '.', ''),
             'quantity' => $qty,
             'unit_price' => $product->retail_price,
             'min_price' => $product->min_selling_price,
@@ -163,6 +182,17 @@ class PosTerminalComponent extends Component
             'line_total' => $lineTotal,
         ];
 
+        $this->syncCustomerDisplay();
+    }
+
+    public function updateLineConversionFactor(int $index, string $factor): void
+    {
+        if (! isset($this->cart[$index])) {
+            return;
+        }
+
+        $val = max(0.001, (float) $factor);
+        $this->cart[$index]['conversion_factor'] = number_format($val, 3, '.', '');
         $this->syncCustomerDisplay();
     }
 
@@ -265,7 +295,7 @@ class PosTerminalComponent extends Component
     {
         $this->errorMessage = null;
         $user = auth()->user();
-        $sale = Sale::query()->with(['items.product.baseUnit'])->findOrFail($saleId);
+        $sale = Sale::query()->with(['items.product.baseUnit', 'items.unit'])->findOrFail($saleId);
 
         try {
             app(SalePolicy::class)->assertCanCorrect($user, $sale);
@@ -276,13 +306,19 @@ class PosTerminalComponent extends Component
         }
 
         $this->cart = $sale->items->map(static function ($item): array {
+            $sellingUnitIsWeight = $item->unit?->is_weight ?? ($item->product?->baseUnit?->is_weight ?? true);
+            $isPieceConverted = $item->product && $item->unit_id && $item->unit_id !== $item->product->base_unit_id && (bool) ($item->product->baseUnit?->is_weight ?? false);
+
             return [
                 'product_id' => $item->product_id,
                 'name' => $item->product_name_snapshot,
                 'image_path' => $item->product?->image_path,
                 'unit_id' => $item->unit_id,
-                'unit' => $item->unit_name_snapshot ?? '',
-                'is_weight' => (bool) ($item->product?->baseUnit?->is_weight ?? true),
+                'unit' => $item->unit?->localized_symbol ?? ($item->unit_name_snapshot ?? ''),
+                'base_unit' => $item->product?->baseUnit?->localized_symbol ?? '',
+                'is_weight' => (bool) $sellingUnitIsWeight,
+                'is_piece_converted' => $isPieceConverted,
+                'conversion_factor' => number_format((float) ($item->conversion_factor ?: 1), 3, '.', ''),
                 'quantity' => number_format((float) $item->quantity, 3, '.', ''),
                 'unit_price' => (int) $item->unit_price,
                 'min_price' => (int) ($item->product?->min_selling_price ?? 0),
@@ -491,6 +527,7 @@ class PosTerminalComponent extends Component
                 'items' => array_map(static fn (array $line): array => [
                     'product_id' => $line['product_id'],
                     'unit_id' => $line['unit_id'],
+                    'custom_conversion_factor' => ($line['is_piece_converted'] ?? false) ? ($line['conversion_factor'] ?? null) : null,
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'discount_type' => $line['discount_type'] ?? 'fixed',
@@ -654,7 +691,7 @@ class PosTerminalComponent extends Component
         $totalProductsCount = Product::query()->where('is_active', true)->count();
 
         $productsQuery = Product::query()
-            ->with(['baseUnit', 'category', 'meatStockPool', 'inventoryBatches'])
+            ->with(['baseUnit', 'defaultSellingUnit', 'unitConversions', 'category', 'meatStockPool', 'inventoryBatches'])
             ->where('is_active', true);
 
         if ($this->selectedCategoryId) {

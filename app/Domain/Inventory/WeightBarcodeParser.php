@@ -48,7 +48,9 @@ class WeightBarcodeParser
                         return [
                             'product' => $product,
                             'quantity' => $quantity,
-                            'unit_id' => $product->default_selling_unit_id ?? $product->base_unit_id,
+                            'unit_id' => $scaleConfig['mode'] === 'weight_grams'
+                                ? $product->base_unit_id
+                                : ($product->default_selling_unit_id ?? $product->base_unit_id),
                             'is_scale_barcode' => true,
                         ];
                     }

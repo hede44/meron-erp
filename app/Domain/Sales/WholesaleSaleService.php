@@ -20,6 +20,7 @@ use App\Models\CustomerLedgerEntry;
 use App\Models\CustomerPriceHistory;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Unit;
 use App\Models\User;
 use App\Support\Money;
 use Carbon\Carbon;
@@ -102,7 +103,14 @@ class WholesaleSaleService
                     throw new \InvalidArgumentException("Quantity must be greater than zero for [{$product->sku}].");
                 }
 
-                $conversion = $this->stockService->convertToBase($product, $quantity, $unitId);
+                $conversion = (isset($itemData['custom_conversion_factor']) && is_numeric($itemData['custom_conversion_factor']) && (float) $itemData['custom_conversion_factor'] > 0)
+                    ? [
+                        'conversion_factor' => number_format((float) $itemData['custom_conversion_factor'], 4, '.', ''),
+                        'base_quantity' => bcmul($quantity, number_format((float) $itemData['custom_conversion_factor'], 4, '.', ''), 3),
+                    ]
+                    : $this->stockService->convertToBase($product, $quantity, $unitId);
+
+                $sellingUnit = Unit::query()->find($unitId);
                 $priceInfo = $this->pricingService->resolvePrice($customer, $product);
 
                 $unitPrice = isset($itemData['unit_price']) && $itemData['unit_price'] !== null
@@ -129,6 +137,7 @@ class WholesaleSaleService
                 $preparedLines[] = [
                     'product' => $product,
                     'unit_id' => $unitId,
+                    'unit_name_snapshot' => $sellingUnit?->symbol_ckb ?? $product->baseUnit?->symbol_ckb,
                     'quantity' => $quantity,
                     'conversion_factor' => $conversion['conversion_factor'],
                     'base_quantity' => $conversion['base_quantity'],
@@ -233,7 +242,7 @@ class WholesaleSaleService
                     'product_name_snapshot' => $product->name_ckb,
                     'sku_snapshot' => $product->sku,
                     'barcode_snapshot' => $product->primary_barcode,
-                    'unit_name_snapshot' => $product->baseUnit?->symbol_ckb,
+                    'unit_name_snapshot' => $line['unit_name_snapshot'] ?? $product->baseUnit?->symbol_ckb,
                     'unit_id' => $line['unit_id'],
                     'quantity' => $line['quantity'],
                     'conversion_factor' => $line['conversion_factor'],
